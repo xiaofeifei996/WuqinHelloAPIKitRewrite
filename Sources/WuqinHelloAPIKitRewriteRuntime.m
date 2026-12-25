@@ -15,6 +15,16 @@ static BOOL wuqin_helloapikitrewrite_matchMethod(Method method, const char *sign
     return wuqin_helloapikitrewrite_types(signature, total - 2, result, arguments);
 }
 
+BOOL wuqin_helloapikitrewrite_instanceABI(Class cls, SEL selector, const char *signature) {
+    if (!cls || !selector) return NO;
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!wuqin_helloapikitrewrite_matchMethod(method, signature)) return NO;
+    char receiver[4] = {0}, command[4] = {0};
+    method_getArgumentType(method, 0, receiver, sizeof(receiver) - 1);
+    method_getArgumentType(method, 1, command, sizeof(command) - 1);
+    return !strcmp(receiver, "@") && !strcmp(command, ":");
+}
+
 BOOL wuqin_helloapikitrewrite_matches(id target, SEL selector, const char *signature) {
     if (!target || !selector) return NO;
     // For a class receiver, object_getClass returns the metaclass.

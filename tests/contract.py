@@ -24,8 +24,12 @@ def check(ok, label):
     count += 1
     print('  OK ' + label)
 
-check(plist == {'Filter': {'Bundles':['com.apple.springboard']}} and
-      '@"com.apple.springboard"' in main, 'SpringBoard only: plist and entry point')
+native, url, commands = files['Native'], files['URL'], files['Commands']
+hosts = ['com.apple.springboard', 'com.apple.Preferences']
+check(plist == {'Filter': {'Bundles': hosts}} and [meta['bundle']] + meta['additional_bundles'] == hosts and
+      main.index('@"com.apple.Preferences"') < main.index('installCommands();') < main.index('return;') <
+      main.index('@"com.apple.springboard"') < main.index('installURL();') < main.index('wuqin_helloapikitrewrite_shell();'),
+      'Settings only copies; SpringBoard installs URL, SHELLX and toolbar')
 check(meta['package'] == control['Package'] and '@"' + control['Package'] + '"' in paths,
       'consistent independent package')
 check({'com.iosdump.shellx','cn.zqbb.hello.keyboard.ai','firmware (>= 16.0)'} <=
@@ -36,15 +40,36 @@ check(len(suffixes) == 6 and set(suffixes) == {'.shellx.open','.shellx.text','.t
 check('dispatch_get_main_queue()' in main and 'dispatch_after' not in main and
       'removeObserver:' in main and '__block __weak id token' in main,
       'launch observer cleanup and no timer polling')
-check('Hello 截图' in shell and 'Hello 文本' in shell and
-      'registerPlugin:item' in shell and shell.count('[manager plugins]') >= 2,
-      'two entries; SHELLX registration read-back')
+check('Hello 截图' in shell and 'Hello 文本' in shell and 'registerEntries(manager,' in shell and
+      'registerPlugin:item' in native and native.count('[manager plugins]') >= 2 and
+      'registered[key] = item' in native and 'busy = NO;' in native,
+      'bottom entries, shared read-back, reentrancy guard')
+check('cn.zqbb.snapper3.plugin.ai.action.%d' in native and 'native ? 4u' in native and
+      'i - bottom.count) + 1' in native and '@[@"TBPJTG", @"NYIBQT"]' in native and
+      'mySnapperAction_] != slot' in native and '[key isEqual:[item pluginIdentifier]]' in native,
+      'four native slots: exact ID, class allowlist and action read-back')
+check('@selector(processImage:), "v@"' in native and ' processImage:' not in all_code and
+      '@selector(shouldRegister), @encode(BOOL)' in native and '![item shouldRegister]' in native and
+      '@selector(syncPluginsToSettings), "v"' in native, 'native handoff, registration gate and settings sync')
 check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 1 and shell.count('dispatch_after(') == 1 and
       shell.index('wuqin_helloapikitrewrite_acceptTap(') < shell.index('dispatch_after(') and
       '350 * NSEC_PER_MSEC' in shell and 'isProtectedDataAvailable' in shell,
       'one tap guard before delayed routing, protected-data check')
-check(not re.search(r'%hook|%new|class_addProtocol|class_replaceMethod|method_exchangeImplementations|MSHook|Snapper3Plugin|@"translate"', all_code),
-      'no native translation replacement, protocol injection or swizzling')
+check(not re.search(r'%hook|%new|class_addProtocol|class_replaceMethod|method_exchangeImplementations|Snapper3Plugin|@"translate"', all_code)
+      and all_code.count('MSHookMessageEx(') == url.count('MSHookMessageEx(') + commands.count('MSHookMessageEx(') == 6,
+      'hooks limited to URL and copy sheet, no replacement of native translation')
+check('@"applicationOpenURL:"' in url and '@"applicationOpenURL:publicURLsOnly:"' in url and
+      all('"' + sig + '"' in url for sig in ('B@', 'v@', 'B@B', 'v@B')) and
+      url.count('publicOnly);') == 2 and 'matchesURL(bytes.bytes, bytes.length)' in url and
+      'requestScreenshot();' in url and 'requestScreenshot();' in shell and 'notify_post(' not in url,
+      'two ABI-guarded URL routes, public flag passed through and shared screenshot path')
+check('@"SSAreaSettingsController"' in commands and '@"showURLSchemes"' in commands and
+      '@"调用指令"' in commands and 'hasSuffix:url' in commands and
+      'UIAlertActionStyleCancel' in commands and 'NSBundleDidLoadNotification' in commands and
+      'removeObserver:' in commands and 'openURL' not in commands and 'requestScreenshot' not in commands and
+      commands.index('handler:^') < commands.index('UIPasteboard.generalPasteboard.string = url;') and
+      commands.index('OriginalAdd(sheet, cmd, extra)') < commands.index('OriginalAdd(sheet, cmd, action)'),
+      'only copy on selection, preserve cancel and avoid duplicate commands')
 topic = 'cn.zqbb.hello.keyboard.ai.screenshot.notif'
 check(topic in paths and all_code.count('notify_post(') == 1 and 'status != NOTIFY_STATUS_OK' in shell,
       'one notification call site; only error feedback')
@@ -60,8 +85,9 @@ check('UISceneActivationStateForegroundActive' in files['Host'] and
 check('UIPasteControl' in text and 'editor.isSecureTextEntry' in text and 'editor.markedTextRange' in text
       and 'actionIndex:1]' in text and 'UIMenuElementAttributesDisabled' in text,
       'user-driven paste, text guards and preset chooser')
-check(all_code.count('UIPasteboard') == 2 and all_code.count('UIPasteboard.generalPasteboard.string = ') == 2
-      and 'UIPasteboard' not in main + shell + runtime, 'only two explicit clipboard writes; no launch read')
+check(all_code.count('UIPasteboard') == 3 and all_code.count('UIPasteboard.generalPasteboard.string = ') == 3
+      and 'UIPasteboard' not in main + shell + runtime + native + url,
+      'only explicit text, dimensions and command writes; no clipboard read')
 check('NSClassFromString(@"UIKeyboardImpl")' in runtime and 'method_getArgumentType(' in runtime and
       'method_getReturnType(' in runtime and 'wuqin_helloapikitrewrite_matches(kb,' in runtime,
       'keyboard lookup, encoding check and instance recheck')

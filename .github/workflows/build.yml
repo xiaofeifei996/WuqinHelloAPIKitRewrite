@@ -11,7 +11,7 @@ env:
   THEOS: ${{ github.workspace }}/toolchain
   THEOS_IGNORE_PARALLEL_BUILDING_NOTICE: 'yes'
   THEOS_PLATFORM_DEB_COMPRESSION_TYPE: gzip
-  VERSION: 5.2.0-${{ github.run_number }}
+  VERSION: 5.3.0-${{ github.run_number }}
 
 jobs:
   build:
@@ -39,6 +39,7 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           sh tests/run.sh ../api | tee reports/tests.log
+          sh tests/native.sh 2>&1 | tee reports/native.log
       - name: Check out RootHide Theos
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -75,9 +76,9 @@ jobs:
           import os, pathlib
           f = pathlib.Path('control')
           text = f.read_text()
-          if text.count('Version: 5.2.0\n') != 1:
+          if text.count('Version: 5.3.0\n') != 1:
               raise ValueError('unexpected source version')
-          f.write_text(text.replace('Version: 5.2.0\n', 'Version: ' + os.environ['VERSION'] + '\n'))
+          f.write_text(text.replace('Version: 5.3.0\n', 'Version: ' + os.environ['VERSION'] + '\n'))
           PY
           sh build.sh roothide 2>&1 | tee reports/build.log
       - name: Validate final DEB, ABI and installation paths

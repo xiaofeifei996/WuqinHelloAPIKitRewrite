@@ -1,8 +1,8 @@
 Package: com.wuqin.helloapikitrewrite
 Name: Hello API 工具箱
-Version: 5.2.0
+Version: 5.3.0
 Architecture: iphoneos-arm
-Description: 基于 HelloKbAI 公开接口的独立 SHELLX 扩展
+Description: SHELLX 的 Hello 原生图片动作、截图指令与文本工具
 Maintainer: wuqin
 Author: wuqin
 Section: Wuqin-Tweaks

@@ -1,5 +1,11 @@
 #pragma once
+#import <Foundation/Foundation.h>
+#if __has_include(<UIKit/UIKit.h>)
 #import <UIKit/UIKit.h>
+#else
+// Foundation-only macOS fixtures never instantiate either UIKit class.
+@class UIViewController, UIImage;
+#endif
 
 // Only the class objects are looked up by name; no third-party link dependency.
 @protocol WuqinHelloAPIKitRewriteSingleton <NSObject>
@@ -9,10 +15,21 @@
 @protocol WuqinHelloAPIKitRewriteShellManager <NSObject>
 - (id)plugins;
 - (void)registerPlugin:(id)plugin;
+@optional
+- (void)syncPluginsToSettings;
 @end
 
 @protocol WuqinHelloAPIKitRewriteIdentity <NSObject>
 - (NSString *)pluginIdentifier;
+@end
+
+// SHELLX hands images directly to the installed Hello object for each slot.
+@protocol WuqinHelloAPIKitRewriteNativeSlot <WuqinHelloAPIKitRewriteIdentity>
+- (void)setMySnapperAction_:(int)slot;
+- (int)mySnapperAction_;
+- (void)processImage:(UIImage *)image;
+@optional
+- (BOOL)shouldRegister;
 @end
 
 // Signatures from HelloKbAI-API at 0cc74dadd9fb721a703dd606befd4ff3bb8c079f.

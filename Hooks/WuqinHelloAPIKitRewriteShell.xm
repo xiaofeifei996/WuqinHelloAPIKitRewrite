@@ -10,6 +10,24 @@ static void wuqin_helloapikitrewrite_open(void) {
     }
 }
 
+// The URL and both bottom actions share one clock and one main-queue handoff.
+static void wuqin_helloapikitrewrite_schedule(BOOL text) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static double nextTap;
+        if (!UIApplication.sharedApplication.isProtectedDataAvailable ||
+            !wuqin_helloapikitrewrite_acceptTap(NSProcessInfo.processInfo.systemUptime, &nextTap)) return;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            if (!UIApplication.sharedApplication.isProtectedDataAvailable) return;
+            if (text) wuqin_helloapikitrewrite_text();
+            else wuqin_helloapikitrewrite_open();
+        });
+    });
+}
+
+void wuqin_helloapikitrewrite_requestScreenshot(void) {
+    wuqin_helloapikitrewrite_schedule(NO);
+}
+
 // SHELLX 11.3 resolves its no-argument bottom action by selector. The two
 // concrete classes are deliberately distinct even if a manager keys on class.
 @interface WuqinHelloAPIKitRewriteItem : NSObject <WuqinHelloAPIKitRewriteIdentity>
@@ -41,17 +59,8 @@ static void wuqin_helloapikitrewrite_open(void) {
 - (BOOL)removeSnapAfterProcessing { return YES; }
 - (BOOL)isBottomPlugin { return YES; }
 - (void)bottomPluginActionTapped {
-    // Let SHELLX dismiss its own UI first. Schedule only from this explicit tap.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        static double nextTap;
-        if (!wuqin_helloapikitrewrite_acceptTap(NSProcessInfo.processInfo.systemUptime, &nextTap)) return;
-        BOOL text = [self wuqin_helloapikitrewrite_isText];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            if (!UIApplication.sharedApplication.isProtectedDataAvailable) return;
-            if (text) wuqin_helloapikitrewrite_text();
-            else wuqin_helloapikitrewrite_open();
-        });
-    });
+    if ([self wuqin_helloapikitrewrite_isText]) wuqin_helloapikitrewrite_schedule(YES);
+    else wuqin_helloapikitrewrite_requestScreenshot();
 }
 @end
 
@@ -61,44 +70,12 @@ static void wuqin_helloapikitrewrite_open(void) {
 - (BOOL)wuqin_helloapikitrewrite_isText { return YES; }
 @end
 
-static NSSet<NSString *> *wuqin_helloapikitrewrite_ids(id collection) {
-    NSMutableSet<NSString *> *ids = [NSMutableSet set];
-    NSArray *items = nil;
-    if ([collection isKindOfClass:NSDictionary.class]) {
-        items = [collection allValues];
-        for (id key in [collection allKeys]) {
-            if ([key isKindOfClass:NSString.class]) [ids addObject:key];
-        }
-    } else if ([collection isKindOfClass:NSArray.class]) items = [collection copy];
-    else if ([collection isKindOfClass:NSSet.class]) items = [collection allObjects];
-    else return nil;
-    for (id<WuqinHelloAPIKitRewriteIdentity> item in items) {
-        if ([item isKindOfClass:NSString.class]) {
-            [ids addObject:(NSString *)item];
-        } else if (wuqin_helloapikitrewrite_matches(item, @selector(pluginIdentifier), "@")) {
-            id key = [item pluginIdentifier];
-            if ([key isKindOfClass:NSString.class]) [ids addObject:key];
-        } // Ignore unrelated metadata in a mixed collection, not the entire menu.
-    }
-    return ids;
-}
-
 void wuqin_helloapikitrewrite_shell(void) {
     if (!NSThread.isMainThread) return;
-    static NSMutableDictionary<NSString *, WuqinHelloAPIKitRewriteItem *> *registered;
     @try {
         id<WuqinHelloAPIKitRewriteShellManager> manager = wuqin_helloapikitrewrite_instance(@"SHELLXPluginManager");
-        if (!wuqin_helloapikitrewrite_matches(manager, @selector(plugins), "@") ||
-            !wuqin_helloapikitrewrite_matches(manager, @selector(registerPlugin:), "v@")) return;
-        if (!registered) registered = [NSMutableDictionary dictionary];
-        for (WuqinHelloAPIKitRewriteItem *item in @[[WuqinHelloAPIKitRewriteItem new], [WuqinHelloAPIKitRewriteTextItem new]]) {
-            NSString *key = item.pluginIdentifier;
-            NSSet *ids = wuqin_helloapikitrewrite_ids([manager plugins]);
-            if (!ids) return;
-            if ([ids containsObject:key] || registered[key]) continue;
-            [manager registerPlugin:item];
-            if ([wuqin_helloapikitrewrite_ids([manager plugins]) containsObject:key]) registered[key] = item;
-        }
+        wuqin_helloapikitrewrite_registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new],
+                                                           [WuqinHelloAPIKitRewriteTextItem new]]);
     } @catch (NSException *error) {
         NSLog(@"[WuqinHelloAPIKitRewrite] SHELLX registration stopped (%@)", error.name);
     }

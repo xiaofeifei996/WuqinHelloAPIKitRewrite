@@ -1,12 +1,17 @@
 #import "WuqinHelloAPIKitRewriteConfig.h"
 
-// Do not hook SpringBoard or poll either dependency. Process startup gets one
-// main-queue turn and, if it has not fired already, the launch notification.
+// Settings only adds a copy command. The screenshot and plugin paths stay in SpringBoard.
 __attribute__((constructor))
 static void wuqin_helloapikitrewrite_start(void) {
     @autoreleasepool {
-        if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
+        NSString *host = NSBundle.mainBundle.bundleIdentifier;
+        if ([host isEqualToString:@"com.apple.Preferences"]) {
+            dispatch_async(dispatch_get_main_queue(), ^{ wuqin_helloapikitrewrite_installCommands(); });
+            return;
+        }
+        if (![host isEqualToString:@"com.apple.springboard"]) return;
         dispatch_async(dispatch_get_main_queue(), ^{
+            wuqin_helloapikitrewrite_installURL();
             UIApplication *app = UIApplication.sharedApplication;
             if (!app || app.applicationState != UIApplicationStateActive) {
                 NSNotificationCenter *center = NSNotificationCenter.defaultCenter;

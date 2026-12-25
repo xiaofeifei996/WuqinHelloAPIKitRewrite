@@ -6,6 +6,7 @@ TWEAK_NAME = WuqinHelloAPIKitRewrite
 WuqinHelloAPIKitRewrite_FILES = $(wildcard Hooks/*.xm Sources/*.m)
 WuqinHelloAPIKitRewrite_CFLAGS = -fobjc-arc -I./Headers -I./Sources
 WuqinHelloAPIKitRewrite_FRAMEWORKS = UIKit Foundation
+WuqinHelloAPIKitRewrite_LIBRARIES = substrate
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 

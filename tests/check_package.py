@@ -67,9 +67,14 @@ def verify(path, version):
     print('Depends:', fields['Depends'])
     data = files(members['data.tar.gz'])
     require(set(data) == {BASE+'.dylib', BASE+'.plist'}, 'unexpected payload contents')
-    require(plistlib.loads(data[BASE+'.plist']) == {'Filter': {'Bundles': ['com.apple.springboard']}},
-            'injection filter')
+    require(plistlib.loads(data[BASE+'.plist']) == {
+        'Filter': {'Bundles': ['com.apple.springboard', 'com.apple.Preferences']}
+    }, 'only SpringBoard and Settings')
     dylib = data[BASE+'.dylib']
+    for marker in (b'cn.zqbb.snapper3.plugin.ai.action.%d', b'TBPJTG', b'NYIBQT',
+                   b'prefs://root=shellx_hello', b'showURLSchemes', b'applicationOpenURL:',
+                   b'applicationOpenURL:publicURLsOnly:', b'cn.zqbb.hello.keyboard.ai.screenshot.notif'):
+        require(marker in dylib, 'missing implementation marker: ' + marker.decode())
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp)/(NAME+'.dylib'); p.write_bytes(dylib)
         inspect(p, 'arm64e', 'dylib')
@@ -85,7 +90,7 @@ def verify(path, version):
         at += size
     require(ids == ['@loader_path/.jbroot/'+BASE+'.dylib'], 'not a RootHide install name')
     print('ID:', ids[0])
-    print('PASS: thin arm64e ABI v2, iOS 16.0, RootHide, SpringBoard only, 2 payload files')
+    print('PASS: thin arm64e ABI v2, iOS 16.0, RootHide, SpringBoard + Settings, 2 payload files')
     print(path.name, len(blob), 'bytes, sha256='+hashlib.sha256(blob).hexdigest())
 
 

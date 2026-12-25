@@ -94,8 +94,39 @@ static void signatures(void) {
     CHECK(!wuqin_helloapikitrewrite_types("v@@", 2, "v", args));
 }
 
+static void urls(void) {
+    const char *good[] = {"prefs://root=shellx_hello", "prefs:root=shellx_hello"};
+    const char *bad[] = {"prefs://root=shellx_area", "prefs://root=shellx_full",
+        "prefs://root=shellx_freeze", "prefs://root=shellx_HELLO", "prefs://ROOT=shellx_hello",
+        "prefs://root=shellx_hello?x", "prefs://root=shellx_hello#", "prefs:/root=shellx_hello",
+        "prefs://root=shellx_hello&root=shellx_hello", "prefs://root=shellx%5Fhello",
+        "prefs://root=shellx_hello/", "prefs://root=shellx_hello ", "https://root=shellx_hello"};
+    CHECK(!strcmp(WuqinHelloAPIKitRewriteCommandURL, good[0]));
+    CHECK(!wuqin_helloapikitrewrite_matchesURL(NULL, strlen(good[0])));
+    for (size_t i = 0; i < sizeof(bad)/sizeof(*bad); ++i)
+        CHECK(!wuqin_helloapikitrewrite_matchesURL(bad[i], strlen(bad[i])));
+    for (size_t i = 0; i < 2; ++i) {
+        size_t n = strlen(good[i]);
+        char sample[64];
+        for (unsigned mask = 0; mask < 32; ++mask) {
+            memcpy(sample, good[i], n);
+            for (int j = 0; j < 5; ++j) if (mask & (1u << j)) sample[j] -= 'a' - 'A';
+            CHECK(wuqin_helloapikitrewrite_matchesURL(sample, n));
+        }
+        for (size_t j = 0; j < n; ++j) {
+            CHECK(!wuqin_helloapikitrewrite_matchesURL(good[i], j));
+            memcpy(sample, good[i], n);
+            sample[j] = '\0';
+            CHECK(!wuqin_helloapikitrewrite_matchesURL(sample, n));
+            sample[j] = '%';
+            CHECK(!wuqin_helloapikitrewrite_matchesURL(sample, n));
+        }
+        CHECK(!wuqin_helloapikitrewrite_matchesURL(good[i], n + 1));
+    }
+}
+
 int main(void) {
-    registry(); images(); taps(); signatures();
-    printf("PASS: %u C assertions (registration, image, tap, ABI)\n", tests);
+    registry(); images(); taps(); signatures(); urls();
+    printf("PASS: %u C assertions (registration, image, tap, ABI, URLs)\n", tests);
     return 0;
 }

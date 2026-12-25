@@ -1,14 +1,32 @@
-# Hello API 工具箱 · 5.2.0
+# Hello API 工具箱 · 5.3.0
 
-这是从空目录建立的独立 SHELLX 扩展，包名 `com.wuqin.helloapikitrewrite`，只加载在 `com.apple.springboard`。它不替换 SHELLX 内置的「翻译」，也不包含旧桥接插件的功能或二进制。
+包名 `com.wuqin.helloapikitrewrite`，可直接升级 5.2.0-1。SpringBoard 注册 SHELLX 菜单、Hello 截图工具栏并响应截图链接；「设置」进程仅为 SHELLX 增加复制指令。不改动 SHELLX 内置的「翻译」。
+
+**升级前请停用旧的 SHELLX × Hello 桥接 / 独立启动器。** 旧桥是另一个包，安装本版不会自动卸载它。同时启用时可能出现两个「Hello 截图」或重复处理同一链接。
+
+## 恢复的四个 Hello 图片动作
+
+在 Hello 的 Snapper3 动作设置里配置第 1–4 项。在 SHELLX 的截图菜单设置中选用对应的图片动作，框选图片后点选即可。四个动作沿用原标识 `cn.zqbb.snapper3.plugin.ai.action.1` 至 `.4`，不是四个写死的 AI 提示词。SHELLX 直接将图片交给 Hello 的 `processImage:`，是否确认、联网和使用哪个预设由 Hello 决定。工具箱不复制图片或替它发请求。
+
+这部分沿用旧版适配过的 Hello 6.8.0-8 / 6.8.0-12 和 SHELLX 11.3 的原生接口，不属于 HelloKbAI 的公开工具栏 API。启动注册时按原生动作编号、标识和 `shouldRegister` 逐一核对。已存在的 ID 不重复提交；接口不兼容或授权被拒绝时跳过对应动作，底部入口独立可用。有新增才请求 SHELLX 同步插件列表。本次不接管旧桥的别名、图标或实时刷新逻辑。
+
+## 截图 URL
+
+在 **SHELLX → 截图设置 → 调用指令** 点「Hello 截图」只复制下列地址，不启动截图。也可直接在快捷指令的「URL」动作中填入地址，接上「打开 URL」执行：
+
+```text
+prefs://root=shellx_hello
+```
+
+兼容旧的 `prefs:root=shellx_hello` 写法。仅 `prefs` 大小写不敏感，不接受参数、路径、片段或编码别名。其他地址（含 `shellx_freeze`、`shellx_full`、`shellx_area`）交回原处理程序。链接与「Hello 截图」共用同一请求和防连点逻辑，界面是否出现取决于系统 URL 分发和 Hello 的实际响应。
 
 ## 获取 RootHide 测试包
 
-打开 [GitHub Actions](https://github.com/xiaofeifei996/WuqinHelloAPIKitRewrite/actions/workflows/build.yml)，选择成功的构建，在 **Artifacts** 中下载 `WuqinHelloAPIKitRewrite-5.2.0-运行号-RootHide-arm64e`。解压后 `packages/` 是安装包，`reports/` 是这次构建的检查记录。每次推送到 `main` 自动运行，也可以手动触发。**只构建单架构 RootHide arm64e；不自动安装，未做真机验收。**
+打开 [GitHub Actions](https://github.com/xiaofeifei996/WuqinHelloAPIKitRewrite/actions/workflows/build.yml)，选择成功的构建，在 **Artifacts** 中下载 `WuqinHelloAPIKitRewrite-5.3.0-运行号-RootHide-arm64e`。解压后 `packages/` 是安装包，`reports/` 是这次构建的检查记录。每次推送到 `main` 自动运行，也可以手动触发。**只构建单架构 RootHide arm64e；不自动安装，未做真机验收。**
 
-[早期本地验证记录](evidence/README.md) 只描述 Alpine / LLD 19 环境，该链接器的错误架构输出已被拒绝。GitHub Actions 在 macOS 上使用 Xcode 和 RootHide Theos 重新编译，从最终 DEB 中检查插件安装路径、架构、版本、依赖和 SpringBoard 过滤范围。
+[早期本地验证记录](evidence/README.md) 只描述 Alpine / LLD 19 环境，该链接器的错误架构输出已被拒绝。GitHub Actions 在 macOS 上使用 Xcode 和 RootHide Theos 重新编译，从最终 DEB 中检查插件安装路径、架构、版本、依赖、SpringBoard 与「设置」两个宿主和原生动作 / URL 标记。
 
-## 两个入口
+## 保留的两个底部入口
 
 | SHELLX 入口 | 使用方式 |
 | --- | --- |
@@ -34,6 +52,9 @@ sh tests/run.sh
 
 # 可选：额外核对上游公开头文件和通知示例
 sh tests/run.sh /path/to/HelloKbAI-API
+
+# macOS + Xcode：用 12 种模拟场景验证 SHELLX 原生动作注册
+sh tests/native.sh
 ```
 
 比对参考：[HelloKbAI-API，0cc74da](https://github.com/w2599/HelloKbAI-API/tree/0cc74dadd9fb721a703dd606befd4ff3bb8c079f)。上游代码和 SDK 不随包分发。
@@ -61,12 +82,14 @@ dpkg-deb -x "$pkg" "$out"
 python3 tests/check_macho.py arm64e dylib --stage "$out"
 ```
 
-预期包名 `com.wuqin.helloapikitrewrite`、架构 `iphoneos-arm64e`，并核对 RootHide 安装布局、rpath、SpringBoard 过滤 plist、签名和依赖。若架构不符，应更换工具链，不能靠修改文件名或包标签修复。
+预期包名 `com.wuqin.helloapikitrewrite`、架构 `iphoneos-arm64e`，并核对 RootHide 安装布局、rpath、SpringBoard 和「设置」双进程过滤 plist、签名和依赖。若架构不符，应更换工具链，不能靠修改文件名或包标签修复。
 
-## 首次真机验收清单（尚未执行）
+## 真机验收清单（尚未执行）
 
-1. 两个 SHELLX 入口各出现一次，原生「翻译」名称与行为保持不变。
-2. 单击截图确认 Hello 界面确实出现；快速双击不重复打开。若未出现，分开核对 Hello 自身截图功能、通知接收和工具栏加载。
-3. 在全屏及选区用无敏感信息的测试图片，分别检查复制尺寸与实际像素是否一致；取消 AI 确认不发送，确认后再验证响应。
-4. 打开文本面板应为空。粘贴多行文本，验证全文复制保留换行、取消不修改剪贴板、空输入不发送。再验证可用的翻译、分词和预设菜单。
-5. 当前进程缺少接口时，检查相应操作被禁用或安全返回，其他本地操作仍可用。
+- 在 Hello 里给 1–4 项分配不同动作，在 SHELLX 的图片菜单中分别点击，确认图片交给对应的 Hello 动作，且已有项目不重复。
+- 关闭并重新打开「设置」，在 SHELLX 的「截图设置 → 调用指令」中确认只出现一项「Hello 截图」。点按只复制；用快捷指令打开复制的地址才请求截图。检查原有指令仍可使用。
+- 两个 SHELLX 底部入口各出现一次，原生「翻译」名称与行为保持不变。
+- 单击截图确认 Hello 界面确实出现；快速双击不重复打开。若未出现，分开核对 Hello 自身截图功能、通知接收和工具栏加载。
+- 在全屏及选区用无敏感信息的测试图片，分别检查复制尺寸与实际像素是否一致；取消 AI 确认不发送，确认后再验证响应。
+- 打开文本面板应为空。粘贴多行文本，验证全文复制保留换行、取消不修改剪贴板、空输入不发送。再验证可用的翻译、分词和预设菜单。
+- 当前进程缺少接口时，检查相应操作被禁用或安全返回，其他本地操作仍可用。

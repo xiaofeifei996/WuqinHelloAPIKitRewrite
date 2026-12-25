@@ -31,6 +31,22 @@ static inline bool wuqin_helloapikitrewrite_validImage(unsigned action, unsigned
     return action == WuqinHelloAPIKitRewriteCopySize || imageAPI;
 }
 
+// Only the scheme is case-insensitive. Never trim, decode or accept extra bytes.
+#define WuqinHelloAPIKitRewriteCommandURL "prefs://root=shellx_hello"
+static inline bool wuqin_helloapikitrewrite_matchesURL(const char *value, size_t length) {
+    static const char canonical[] = WuqinHelloAPIKitRewriteCommandURL;
+    const size_t full = sizeof(canonical) - 1;
+    if (!value || (length != full && length != full - 2)) return false;
+    for (size_t i = 0; i < 5; ++i) {
+        unsigned char ch = (unsigned char)value[i];
+        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
+        if (ch != (unsigned char)canonical[i]) return false;
+    }
+    if (value[5] != ':') return false;
+    // The short form prefs:root=... skips exactly the two slashes.
+    return memcmp(value + 6, canonical + (length == full ? 6 : 8), length - 6) == 0;
+}
+
 // One accepted tap = one post. Never use the return code as a UI signal.
 static inline bool wuqin_helloapikitrewrite_acceptTap(double now, double *next) {
     if (!next || !__builtin_isfinite(now) || now < *next) return false;
