@@ -51,18 +51,31 @@ check('cn.zqbb.snapper3.plugin.ai.action.%d' in native and 'native ? 4u' in nati
 check('@selector(processImage:), "v@"' in native and ' processImage:' not in all_code and
       '@selector(shouldRegister), @encode(BOOL)' in native and '![item shouldRegister]' in native and
       '@selector(syncPluginsToSettings), "v"' in native, 'native handoff, registration gate and settings sync')
-check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 1 and shell.count('dispatch_after(') == 1 and
-      shell.index('wuqin_helloapikitrewrite_acceptTap(') < shell.index('dispatch_after(') and
-      '350 * NSEC_PER_MSEC' in shell and 'isProtectedDataAvailable' in shell,
-      'one tap guard before delayed routing, protected-data check')
+tap = shell.split('- (void)bottomPluginActionTapped {', 1)[1].split('\n}', 1)[0]
+menu = shell.split('static void wuqin_helloapikitrewrite_menuScreenshot(void) {', 1)[1].split('\n}', 1)[0]
+check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 1 and shell.count('static double nextTap;') == 1 and
+      shell.count('if (!wuqin_helloapikitrewrite_beginAction()) return;') == 2 and
+      'isProtectedDataAvailable &&' in shell and 'if (!UIApplication.sharedApplication.isProtectedDataAvailable)' in shell,
+      'shared protected-data and tap guard; recheck delayed actions')
+check('else if (NSThread.isMainThread) { wuqin_helloapikitrewrite_menuScreenshot();' in ' '.join(tap.split()) and
+      tap.count('dispatch_async(dispatch_get_main_queue(),') == 1 and tap.count('menuScreenshot();') == 2 and
+      'dispatch_after' not in tap and 'dispatch_' not in menu and
+      menu.index('beginAction()') < menu.index('postScreenshot();') < menu.index('toolbar();'),
+      'SHELLX screenshot posts inline before toolbar; one hop off-main')
+check('schedule(YES);' in tap and 'schedule(NO);' in shell and shell.count('dispatch_after(') == 1 and
+      '350 * NSEC_PER_MSEC' in shell and shell.count('wuqin_helloapikitrewrite_postScreenshot();') == 2,
+      'only the text panel and URL retain the transition delay')
+check(screen.index('if (!wuqin_helloapikitrewrite_needed(registered, true)) return;') <
+      screen.index('NSClassFromString(@"HelloKbAIScreenshotButtons")'),
+      'complete toolbar skips runtime checks')
 check(not re.search(r'%hook|%new|class_addProtocol|class_replaceMethod|method_exchangeImplementations|Snapper3Plugin|@"translate"', all_code)
       and all_code.count('MSHookMessageEx(') == url.count('MSHookMessageEx(') + commands.count('MSHookMessageEx(') == 6,
       'hooks limited to URL and copy sheet, no replacement of native translation')
 check('@"applicationOpenURL:"' in url and '@"applicationOpenURL:publicURLsOnly:"' in url and
       all('"' + sig + '"' in url for sig in ('B@', 'v@', 'B@B', 'v@B')) and
       url.count('publicOnly);') == 2 and 'matchesURL(bytes.bytes, bytes.length)' in url and
-      'requestScreenshot();' in url and 'requestScreenshot();' in shell and 'notify_post(' not in url,
-      'two ABI-guarded URL routes, public flag passed through and shared screenshot path')
+      'requestScreenshot();' in url and 'requestScreenshot(void) {' in shell and 'notify_post(' not in url,
+      'two ABI-guarded URL routes, public flag passed through and shared screenshot post')
 check('@"SSAreaSettingsController"' in commands and '@"showURLSchemes"' in commands and
       '@"调用指令"' in commands and 'hasSuffix:url' in commands and
       'UIAlertActionStyleCancel' in commands and 'NSBundleDidLoadNotification' in commands and

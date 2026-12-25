@@ -1,25 +1,40 @@
 #import "WuqinHelloAPIKitRewriteConfig.h"
 #import <notify.h>
 
-static void wuqin_helloapikitrewrite_open(void) {
-    // A late-loaded toolbar can still join this user-initiated request.
-    wuqin_helloapikitrewrite_toolbar();
+// Shared on the main thread. The cooldown rejects duplicates; it never sleeps.
+static bool wuqin_helloapikitrewrite_beginAction(void) {
+    static double nextTap;
+    return UIApplication.sharedApplication.isProtectedDataAvailable &&
+        wuqin_helloapikitrewrite_acceptTap(NSProcessInfo.processInfo.systemUptime, &nextTap);
+}
+
+static void wuqin_helloapikitrewrite_postScreenshot(void) {
     uint32_t status = notify_post(WuqinHelloAPIKitRewriteOpenTopic);
     if (status != NOTIFY_STATUS_OK) {
-        wuqin_helloapikitrewrite_notice(@"系统未接受截图请求。请稍后再试。");
+        dispatch_async(dispatch_get_main_queue(), ^{
+            wuqin_helloapikitrewrite_notice(@"系统未接受截图请求。请稍后再试。");
+        });
     }
 }
 
-// The URL and both bottom actions share one clock and one main-queue handoff.
+static void wuqin_helloapikitrewrite_menuScreenshot(void) {
+    if (!wuqin_helloapikitrewrite_beginAction()) return;
+    wuqin_helloapikitrewrite_postScreenshot();
+    // Startup registers the buttons. Never hold the post for a late provider.
+    wuqin_helloapikitrewrite_toolbar();
+}
+
+// Keep the existing transition window for the text panel and URL only.
 static void wuqin_helloapikitrewrite_schedule(BOOL text) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        static double nextTap;
-        if (!UIApplication.sharedApplication.isProtectedDataAvailable ||
-            !wuqin_helloapikitrewrite_acceptTap(NSProcessInfo.processInfo.systemUptime, &nextTap)) return;
+        if (!wuqin_helloapikitrewrite_beginAction()) return;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (!UIApplication.sharedApplication.isProtectedDataAvailable) return;
             if (text) wuqin_helloapikitrewrite_text();
-            else wuqin_helloapikitrewrite_open();
+            else {
+                wuqin_helloapikitrewrite_toolbar();
+                wuqin_helloapikitrewrite_postScreenshot();
+            }
         });
     });
 }
@@ -59,8 +74,13 @@ void wuqin_helloapikitrewrite_requestScreenshot(void) {
 - (BOOL)removeSnapAfterProcessing { return YES; }
 - (BOOL)isBottomPlugin { return YES; }
 - (void)bottomPluginActionTapped {
-    if ([self wuqin_helloapikitrewrite_isText]) wuqin_helloapikitrewrite_schedule(YES);
-    else wuqin_helloapikitrewrite_requestScreenshot();
+    if ([self wuqin_helloapikitrewrite_isText]) {
+        wuqin_helloapikitrewrite_schedule(YES);
+    } else if (NSThread.isMainThread) {
+        wuqin_helloapikitrewrite_menuScreenshot();
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{ wuqin_helloapikitrewrite_menuScreenshot(); });
+    }
 }
 @end
 

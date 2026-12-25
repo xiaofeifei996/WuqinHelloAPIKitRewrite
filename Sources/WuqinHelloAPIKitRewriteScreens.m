@@ -44,6 +44,8 @@ static void wuqin_helloapikitrewrite_received(unsigned index, UIImage *image, NS
 void wuqin_helloapikitrewrite_toolbar(void) {
     static unsigned registered;
     if (!NSThread.isMainThread) return;
+    // Once all four were accepted, skip both runtime lookups on every tap.
+    if (!wuqin_helloapikitrewrite_needed(registered, true)) return;
     @try {
         Class<WuqinHelloAPIKitRewriteToolbar> api = (Class<WuqinHelloAPIKitRewriteToolbar>)
             NSClassFromString(@"HelloKbAIScreenshotButtons");
