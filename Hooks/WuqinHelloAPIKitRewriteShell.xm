@@ -8,39 +8,36 @@ static bool wuqin_helloapikitrewrite_beginAction(void) {
         wuqin_helloapikitrewrite_acceptTap(NSProcessInfo.processInfo.systemUptime, &nextTap);
 }
 
-static void wuqin_helloapikitrewrite_postScreenshot(void) {
+static void wuqin_helloapikitrewrite_screenshotOnMain(void) {
+    if (!wuqin_helloapikitrewrite_beginAction()) return;
     uint32_t status = notify_post(WuqinHelloAPIKitRewriteOpenTopic);
     if (status != NOTIFY_STATUS_OK) {
         dispatch_async(dispatch_get_main_queue(), ^{
             wuqin_helloapikitrewrite_notice(@"系统未接受截图请求。请稍后再试。");
         });
     }
-}
-
-static void wuqin_helloapikitrewrite_menuScreenshot(void) {
-    if (!wuqin_helloapikitrewrite_beginAction()) return;
-    wuqin_helloapikitrewrite_postScreenshot();
     // Startup registers the buttons. Never hold the post for a late provider.
     wuqin_helloapikitrewrite_toolbar();
 }
 
-// Keep the existing transition window for the text panel and URL only.
-static void wuqin_helloapikitrewrite_schedule(BOOL text) {
+// Both the URL handler and the SHELLX button use this path without a timer.
+void wuqin_helloapikitrewrite_requestScreenshot(void) {
+    if (NSThread.isMainThread) {
+        wuqin_helloapikitrewrite_screenshotOnMain();
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{ wuqin_helloapikitrewrite_screenshotOnMain(); });
+    }
+}
+
+// Only the text panel needs time for the SHELLX menu to dismiss.
+static void wuqin_helloapikitrewrite_scheduleText(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!wuqin_helloapikitrewrite_beginAction()) return;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (!UIApplication.sharedApplication.isProtectedDataAvailable) return;
-            if (text) wuqin_helloapikitrewrite_text();
-            else {
-                wuqin_helloapikitrewrite_toolbar();
-                wuqin_helloapikitrewrite_postScreenshot();
-            }
+            wuqin_helloapikitrewrite_text();
         });
     });
-}
-
-void wuqin_helloapikitrewrite_requestScreenshot(void) {
-    wuqin_helloapikitrewrite_schedule(NO);
 }
 
 // SHELLX 11.3 resolves its no-argument bottom action by selector. The two
@@ -74,13 +71,8 @@ void wuqin_helloapikitrewrite_requestScreenshot(void) {
 - (BOOL)removeSnapAfterProcessing { return YES; }
 - (BOOL)isBottomPlugin { return YES; }
 - (void)bottomPluginActionTapped {
-    if ([self wuqin_helloapikitrewrite_isText]) {
-        wuqin_helloapikitrewrite_schedule(YES);
-    } else if (NSThread.isMainThread) {
-        wuqin_helloapikitrewrite_menuScreenshot();
-    } else {
-        dispatch_async(dispatch_get_main_queue(), ^{ wuqin_helloapikitrewrite_menuScreenshot(); });
-    }
+    if ([self wuqin_helloapikitrewrite_isText]) wuqin_helloapikitrewrite_scheduleText();
+    else wuqin_helloapikitrewrite_requestScreenshot();
 }
 @end
 

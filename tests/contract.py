@@ -52,19 +52,27 @@ check('@selector(processImage:), "v@"' in native and ' processImage:' not in all
       '@selector(shouldRegister), @encode(BOOL)' in native and '![item shouldRegister]' in native and
       '@selector(syncPluginsToSettings), "v"' in native, 'native handoff, registration gate and settings sync')
 tap = shell.split('- (void)bottomPluginActionTapped {', 1)[1].split('\n}', 1)[0]
-menu = shell.split('static void wuqin_helloapikitrewrite_menuScreenshot(void) {', 1)[1].split('\n}', 1)[0]
+request = shell.split('void wuqin_helloapikitrewrite_requestScreenshot(void) {', 1)[1].split('\n}', 1)[0]
+shot = shell.split('static void wuqin_helloapikitrewrite_screenshotOnMain(void) {', 1)[1].split('\n}', 1)[0]
+text_timer = shell.split('static void wuqin_helloapikitrewrite_scheduleText(void) {', 1)[1].split('\n}', 1)[0]
 check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 1 and shell.count('static double nextTap;') == 1 and
       shell.count('if (!wuqin_helloapikitrewrite_beginAction()) return;') == 2 and
       'isProtectedDataAvailable &&' in shell and 'if (!UIApplication.sharedApplication.isProtectedDataAvailable)' in shell,
       'shared protected-data and tap guard; recheck delayed actions')
-check('else if (NSThread.isMainThread) { wuqin_helloapikitrewrite_menuScreenshot();' in ' '.join(tap.split()) and
-      tap.count('dispatch_async(dispatch_get_main_queue(),') == 1 and tap.count('menuScreenshot();') == 2 and
-      'dispatch_after' not in tap and 'dispatch_' not in menu and
-      menu.index('beginAction()') < menu.index('postScreenshot();') < menu.index('toolbar();'),
-      'SHELLX screenshot posts inline before toolbar; one hop off-main')
-check('schedule(YES);' in tap and 'schedule(NO);' in shell and shell.count('dispatch_after(') == 1 and
-      '350 * NSEC_PER_MSEC' in shell and shell.count('wuqin_helloapikitrewrite_postScreenshot();') == 2,
-      'only the text panel and URL retain the transition delay')
+route = url.split('static BOOL wuqin_helloapikitrewrite_route(id url) {', 1)[1].split('\n}', 1)[0]
+check(route.count('wuqin_helloapikitrewrite_requestScreenshot();') == 1 and
+      'else wuqin_helloapikitrewrite_requestScreenshot();' in tap and 'dispatch_' not in tap + route,
+      'URL and SHELLX call the same screenshot entry directly')
+check('if (NSThread.isMainThread) { wuqin_helloapikitrewrite_screenshotOnMain();' in ' '.join(request.split()) and
+      request.count('dispatch_async(dispatch_get_main_queue(),') == 1 and request.count('screenshotOnMain();') == 2 and
+      'dispatch_' not in shot.split('notify_post(', 1)[0] and
+      shot.index('beginAction()') < shot.index('notify_post(') < shot.index('toolbar();'),
+      'main thread posts inline before toolbar; one hop off-main')
+check('scheduleText();' in tap and 'scheduleText' not in request + shot + url and
+      shell.count('dispatch_after(') == text_timer.count('dispatch_after(') == 1 and
+      '350 * NSEC_PER_MSEC' in text_timer and 'wuqin_helloapikitrewrite_text();' in text_timer and
+      'screenshot' not in text_timer.lower() and 'notify_post(' not in text_timer,
+      'only the text panel retains the transition delay')
 check(screen.index('if (!wuqin_helloapikitrewrite_needed(registered, true)) return;') <
       screen.index('NSClassFromString(@"HelloKbAIScreenshotButtons")'),
       'complete toolbar skips runtime checks')

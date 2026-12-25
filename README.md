@@ -18,7 +18,9 @@
 prefs://root=shellx_hello
 ```
 
-兼容旧的 `prefs:root=shellx_hello` 写法。仅 `prefs` 大小写不敏感，不接受参数、路径、片段或编码别名。其他地址（含 `shellx_freeze`、`shellx_full`、`shellx_area`）交回原处理程序。链接与「Hello 截图」共用同一请求和防连点逻辑，界面是否出现取决于系统 URL 分发和 Hello 的实际响应。
+兼容旧的 `prefs:root=shellx_hello` 写法。仅 `prefs` 大小写不敏感，不接受参数、路径、片段或编码别名。其他地址（含 `shellx_freeze`、`shellx_full`、`shellx_area`）交回原处理程序。
+
+两种地址与 SHELLX「Hello 截图」走同一条路径。插件收到匹配的 URL 后，主线程直接发出截图通知；若从其他线程收到，只切回主线程一次。截图不再等待 350 ms，只有「Hello 文本」保留这段过渡时间。450 ms 内的重复触发会被忽略，不会排队补发。实际弹出速度还取决于系统分发链接和 Hello 的响应。
 
 ## 获取 RootHide 测试包
 
