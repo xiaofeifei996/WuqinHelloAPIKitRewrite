@@ -1,0 +1,27 @@
+PASS: 342 C assertions (registration, image, tap, ABI)
+  OK SpringBoard only: plist and entry point
+  OK consistent independent package
+  OK unversioned plugin dependencies
+  OK six unique namespaced identifiers
+  OK launch observer cleanup and no timer polling
+  OK two entries; SHELLX registration read-back
+  OK one tap guard before delayed routing, protected-data check
+  OK no native translation replacement, protocol injection or swizzling
+  OK one notification call site; only error feedback
+  OK runtime toolbar, verified signature and accepted actions
+  OK image call in user-confirmation path
+  OK foreground presentation; no overlay window
+  OK user-driven paste, text guards and preset chooser
+  OK only two explicit clipboard writes; no launch read
+  OK keyboard lookup, encoding check and instance recheck
+  OK no direct HTTP, library loader or preferences storage
+  OK upstream screenshot topic
+  OK upstream toolbar declaration and location bits
+  OK upstream selector sendTextToAI:prompt:
+  OK upstream selector sendImageToAI:prompt:
+  OK upstream selector showTokenSelectionPopup:
+  OK upstream selector performCopyTokenActionWithText:actionIndex:
+  OK upstream preset menu index
+PASS: 23 static contract checks
+[OK] Project structure, local imports, plist identities and namespaces
+[NOTE] Static checks only; not a Theos compile or device test

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "HelloAPIKitRewrite",
+  "id": "helloapikitrewrite",
+  "display_name": "Hello API 工具箱",
+  "class_prefix": "WuqinHelloAPIKitRewrite",
+  "symbol_prefix": "wuqin_helloapikitrewrite",
+  "package": "com.wuqin.helloapikitrewrite",
+  "bundle": "com.apple.springboard",
+  "sdk_version": "16.5",
+  "minimum_ios": "16.0",
+  "preferences": false,
+  "slider": false,
+  "github_actions": true
+}

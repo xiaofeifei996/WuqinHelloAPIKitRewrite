@@ -1,0 +1,9 @@
+Package: com.wuqin.helloapikitrewrite
+Name: Hello API 工具箱
+Version: 5.2.0
+Architecture: iphoneos-arm
+Description: 基于 HelloKbAI 公开接口的独立 SHELLX 扩展
+Maintainer: wuqin
+Author: wuqin
+Section: Wuqin-Tweaks
+Depends: mobilesubstrate, firmware (>= 16.0), com.iosdump.shellx, cn.zqbb.hello.keyboard.ai

@@ -1,0 +1,12 @@
+.DS_Store
+.theos/
+packages/
+reports/
+__pycache__/
+*.pyc
+*.o
+*.deb
+*.dylib
+*.zip
+.env
+.env.*

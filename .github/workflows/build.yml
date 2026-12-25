@@ -1,0 +1,100 @@
+name: RootHide arm64e
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  THEOS: ${{ github.workspace }}/toolchain
+  THEOS_IGNORE_PARALLEL_BUILDING_NOTICE: 'yes'
+  THEOS_PLATFORM_DEB_COMPRESSION_TYPE: gzip
+  VERSION: 5.2.0-${{ github.run_number }}
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: project
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: project
+          persist-credentials: false
+      - name: Check out API reference (read only)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: w2599/HelloKbAI-API
+          ref: 0cc74dadd9fb721a703dd606befd4ff3bb8c079f
+          path: api
+          persist-credentials: false
+      - name: Run shared rules and static contracts
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          sh tests/run.sh ../api | tee reports/tests.log
+      - name: Check out RootHide Theos
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: roothide/theos
+          ref: 09a05c56b0d47aa2f1b2a9b56273fbaf6d9353c2
+          path: toolchain
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify and install SDK and ldid
+        run: |
+          set -euo pipefail
+          mkdir -p "$THEOS/sdks" "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --max-time 180 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz -o sdk.tar.xz
+          curl -fsSL --retry 3 --max-time 180 https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_x86_64 -o bin/ldid
+          echo '5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb  sdk.tar.xz' | shasum -a 256 -c -
+          echo 'd15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6  bin/ldid' | shasum -a 256 -c -
+          tar -xf sdk.tar.xz -C "$THEOS/sdks"
+          test -f "$THEOS/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h"
+          chmod +x bin/ldid
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+      - name: Compile and package RootHide arm64e
+        run: |
+          set -euo pipefail
+          {
+            echo "$GITHUB_SHA"
+            xcodebuild -version
+            xcrun clang --version
+            git -C "$THEOS" rev-parse HEAD
+            git -C ../api rev-parse HEAD
+          } | tee reports/environment.txt
+          python3 - <<'PY'
+          import os, pathlib
+          f = pathlib.Path('control')
+          text = f.read_text()
+          if text.count('Version: 5.2.0\n') != 1:
+              raise ValueError('unexpected source version')
+          f.write_text(text.replace('Version: 5.2.0\n', 'Version: ' + os.environ['VERSION'] + '\n'))
+          PY
+          sh build.sh roothide 2>&1 | tee reports/build.log
+      - name: Validate final DEB, ABI and installation paths
+        run: |
+          set -euo pipefail
+          python3 tests/check_package.py "$VERSION" packages/*.deb | tee reports/package.txt
+          lib=.theos/_/Library/MobileSubstrate/DynamicLibraries/WuqinHelloAPIKitRewrite.dylib
+          xcrun lipo -info "$lib" | tee reports/lipo.txt
+          xcrun otool -L "$lib" | tee reports/libraries.txt
+          shasum -a 256 packages/*.deb | tee reports/SHA256SUMS
+          echo 'RootHide arm64e · package checks passed, not device-tested.' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload validated package and reports
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: WuqinHelloAPIKitRewrite-${{ env.VERSION }}-RootHide-arm64e
+          if-no-files-found: error
+          path: |
+            project/packages/*.deb
+            project/reports/

@@ -1,0 +1,19 @@
+CC arm64 Sources/WuqinHelloAPIKitRewriteConfig.m
+CC arm64 Sources/WuqinHelloAPIKitRewriteHost.m
+CC arm64 Sources/WuqinHelloAPIKitRewriteRuntime.m
+CC arm64 Sources/WuqinHelloAPIKitRewriteScreens.m
+CC arm64 Sources/WuqinHelloAPIKitRewriteText.m
+CC arm64 Hooks/WuqinHelloAPIKitRewriteMain.xm
+CC arm64 Hooks/WuqinHelloAPIKitRewriteShell.xm
+WuqinHelloAPIKitRewriteConfig.m.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=3192 sha256=557606186dee969a832194f758f05a3931cc78db112b9f4b9dca426a80b19030
+WuqinHelloAPIKitRewriteHost.m.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=7592 sha256=778969b9ae40317d181b8158a06d571d8f10dc9cbe918316d703ae24d5df16b9
+WuqinHelloAPIKitRewriteMain.xm.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=7584 sha256=82eea11cfdabcb298502118cd15c8e7dd6d771d628477c282e0ea6efa02529a2
+WuqinHelloAPIKitRewriteRuntime.m.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=6496 sha256=d857e4257da394587f2fb1142fe7cc5fad05dda630ae5d3bee8f4cb44bc0a0d8
+WuqinHelloAPIKitRewriteScreens.m.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=13160 sha256=1ede93c5294aa1f796b5c2b33bd124a8c5f2b33884af37f62412b31aa6819218
+WuqinHelloAPIKitRewriteShell.xm.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=29184 sha256=f2f4d65dfb1df00430cb9233de13561416f0000afdd60758ff5d792e294cbee4
+WuqinHelloAPIKitRewriteText.m.o: object actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=30744 sha256=709b4f3cbaea2eee4d027a7781f77eebe97e9509d7b6330b6907139d1f2c5492
+PASS: 7 thin arm64 object file(s)
+LINK requested=arm64
+WuqinHelloAPIKitRewrite.dylib: dylib actual=arm64 subtype=0x00000000 min=16.0 sdk=16.4 bytes=89888 sha256=02a24e29e15af7d2fa8da35fd98c18e3a3e42ee33e177c76023739615f787e99
+  LC_ID_DYLIB and embedded signature envelope present; not a trust check
+PASS: 1 thin arm64 dylib file(s)
