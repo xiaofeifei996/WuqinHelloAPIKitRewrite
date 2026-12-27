@@ -109,7 +109,7 @@ int main(int argc, char **argv) {
         items = [NSMutableArray array];
         WuqinHelloAPIKitRewriteTestManager *manager = [WuqinHelloAPIKitRewriteTestSyncManager new];
         Class plain = WuqinHelloAPIKitRewriteTestAction.class, guarded = WuqinHelloAPIKitRewriteTestGuarded.class;
-        if ([mode hasPrefix:@"isolated-"]) {
+        if ([mode isEqual:@"isolated"] || [mode isEqual:@"isolated-refused"]) {
             NSString *cjt = WuqinHelloAPIKitRewriteCJTID;
             selected = wuqin_helloapikitrewrite_testAlias("TBPJTG", guarded, NULL, NULL);
             pending = [NSMutableSet setWithArray:@[open, text, a, b, c, d]];
