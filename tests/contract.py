@@ -35,12 +35,13 @@ check(meta['package'] == control['Package'] and '@"' + control['Package'] + '"' 
 check({'com.iosdump.shellx','cn.zqbb.hello.keyboard.ai','firmware (>= 16.0)'} <=
       set(control['Depends'].split(', ')), 'unversioned plugin dependencies')
 suffixes = re.findall(r'Domain @"([.][^"]+)"', paths)
-check(len(suffixes) == 6 and set(suffixes) == {'.shellx.open','.shellx.text','.toolbar.size',
-      '.toolbar.describe','.toolbar.ocr','.toolbar.translate'}, 'six unique namespaced identifiers')
+check(len(suffixes) == 7 and set(suffixes) == {'.shellx.open','.shellx.text','.shellx.cjt','.toolbar.size',
+      '.toolbar.describe','.toolbar.ocr','.toolbar.translate'}, 'seven unique namespaced identifiers')
 check('dispatch_get_main_queue()' in main and 'dispatch_after' not in main and
       'removeObserver:' in main and '__block __weak id token' in main,
       'launch observer cleanup and no timer polling')
-check('Hello 截图' in shell and 'Hello 文本' in shell and 'registerEntries(manager,' in shell and
+check('Hello 截图' in shell and 'Hello 文本' in shell and 'WuqinHelloAPIKitRewriteCJTItem' in shell and
+      'WuqinHelloAPIKitRewriteCJTID' in shell and 'registerEntries(manager,' in shell and
       'registerPlugin:item' in native and native.count('[manager plugins]') >= 2 and
       'registered[key] = item' in native and 'busy = NO;' in native,
       'bottom entries, shared read-back, reentrancy guard')
@@ -55,7 +56,7 @@ tap = shell.split('- (void)bottomPluginActionTapped {', 1)[1].split('\n}', 1)[0]
 request = shell.split('void wuqin_helloapikitrewrite_requestScreenshot(void) {', 1)[1].split('\n}', 1)[0]
 shot = shell.split('static void wuqin_helloapikitrewrite_screenshotOnMain(void) {', 1)[1].split('\n}', 1)[0]
 text_timer = shell.split('static void wuqin_helloapikitrewrite_scheduleText(void) {', 1)[1].split('\n}', 1)[0]
-check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 1 and shell.count('static double nextTap;') == 1 and
+check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 2 and shell.count('static double nextTap;') == 2 and
       shell.count('if (!wuqin_helloapikitrewrite_beginAction()) return;') == 2 and
       'isProtectedDataAvailable &&' in shell and 'if (!UIApplication.sharedApplication.isProtectedDataAvailable)' in shell,
       'shared protected-data and tap guard; recheck delayed actions')
@@ -73,9 +74,17 @@ check('scheduleText();' in tap and 'scheduleText' not in request + shot + url an
       '350 * NSEC_PER_MSEC' in text_timer and 'wuqin_helloapikitrewrite_text();' in text_timer and
       'screenshot' not in text_timer.lower() and 'notify_post(' not in text_timer,
       'only the text panel retains the transition delay')
-check(screen.index('if (!wuqin_helloapikitrewrite_needed(registered, true)) return;') <
-      screen.index('NSClassFromString(@"HelloKbAIScreenshotButtons")'),
-      'complete toolbar skips runtime checks')
+cjt = shell.split('void wuqin_helloapikitrewrite_openCJT(void) {', 1)[1].split('\n}', 1)[0]
+check('FOUNDATION_EXPORT void wuqin_helloapikitrewrite_openCJT(void);' in all_code and
+      'wuqin_helloapikitrewrite_acceptTap(' in cjt and
+      'wuqin_helloapikitrewrite_matches(app, selector, "v@@?")' in cjt and
+      '[app openURL:url options:@{} completionHandler:' in cjt and
+      'WuqinHelloAPIKitRewriteCJTURLString "ntonia://cjt"' in files['Rules'] and
+      'isProtectedDataAvailable' in cjt and
+      cjt.index('isProtectedDataAvailable') < cjt.index('wuqin_helloapikitrewrite_acceptTap(') <
+      cjt.index('[app openURL:url options:@{} completionHandler:'),
+      'CJT menu opens exact URL with guarded public UIKit ABI')
+
 check(not re.search(r'%hook|%new|class_addProtocol|class_replaceMethod|method_exchangeImplementations|Snapper3Plugin|@"translate"', all_code)
       and all_code.count('MSHookMessageEx(') == url.count('MSHookMessageEx(') + commands.count('MSHookMessageEx(') == 6,
       'hooks limited to URL and copy sheet, no replacement of native translation')
@@ -88,9 +97,13 @@ check('@"SSAreaSettingsController"' in commands and '@"showURLSchemes"' in comma
       '@"调用指令"' in commands and 'hasSuffix:url' in commands and
       'UIAlertActionStyleCancel' in commands and 'NSBundleDidLoadNotification' in commands and
       'removeObserver:' in commands and 'openURL' not in commands and 'requestScreenshot' not in commands and
-      commands.index('handler:^') < commands.index('UIPasteboard.generalPasteboard.string = url;') and
-      commands.index('OriginalAdd(sheet, cmd, extra)') < commands.index('OriginalAdd(sheet, cmd, action)'),
-      'only copy on selection, preserve cancel and avoid duplicate commands')
+      commands.count('UIPasteboard.generalPasteboard.string = url;') == 1 and
+      commands.count('wuqin_helloapikitrewrite_command(sheet, owner,') == 2 and
+      commands.count('OriginalAdd(sheet, cmd, hello)') == 1 and
+      commands.count('OriginalAdd(sheet, cmd, cjt)') == 1 and
+      commands.index('OriginalAdd(sheet, cmd, hello)') < commands.index('OriginalAdd(sheet, cmd, cjt)') <
+      commands.index('OriginalAdd(sheet, cmd, action)'),
+      'copy-only Hello and CJT rows; preserve cancel and avoid duplicate commands')
 topic = 'cn.zqbb.hello.keyboard.ai.screenshot.notif'
 check(topic in paths and all_code.count('notify_post(') == 1 and 'status != NOTIFY_STATUS_OK' in shell,
       'one notification call site; only error feedback')

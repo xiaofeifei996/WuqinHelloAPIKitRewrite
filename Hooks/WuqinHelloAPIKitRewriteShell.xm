@@ -29,6 +29,31 @@ void wuqin_helloapikitrewrite_requestScreenshot(void) {
     }
 }
 
+// Open the requested app route with UIKit's verified public URL API.
+// Keep its debounce separate from the screenshot/text actions.
+void wuqin_helloapikitrewrite_openCJT(void) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ wuqin_helloapikitrewrite_openCJT(); });
+        return;
+    }
+    static double nextTap;
+    UIApplication *app = UIApplication.sharedApplication;
+    if (!app.isProtectedDataAvailable ||
+        !wuqin_helloapikitrewrite_acceptTap(NSProcessInfo.processInfo.systemUptime, &nextTap)) return;
+    SEL selector = @selector(openURL:options:completionHandler:);
+    NSURL *url = [NSURL URLWithString:WuqinHelloAPIKitRewriteCJTURL];
+    if (!url || !wuqin_helloapikitrewrite_matches(app, selector, "v@@?")) {
+        wuqin_helloapikitrewrite_notice(@"当前系统不支持打开 CJT 指令。");
+        return;
+    }
+    [app openURL:url options:@{} completionHandler:^(BOOL success) {
+        if (!success) dispatch_async(dispatch_get_main_queue(), ^{
+            wuqin_helloapikitrewrite_notice([NSString stringWithFormat:@"无法打开 %@，请确认已安装对应应用。",
+                                                WuqinHelloAPIKitRewriteCJTURL]);
+        });
+    }];
+}
+
 // Only the text panel needs time for the SHELLX menu to dismiss.
 static void wuqin_helloapikitrewrite_scheduleText(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -44,20 +69,31 @@ static void wuqin_helloapikitrewrite_scheduleText(void) {
 // concrete classes are deliberately distinct even if a manager keys on class.
 @interface WuqinHelloAPIKitRewriteItem : NSObject <WuqinHelloAPIKitRewriteIdentity>
 - (BOOL)wuqin_helloapikitrewrite_isText;
+- (BOOL)wuqin_helloapikitrewrite_isCJT;
 @end
 
 @implementation WuqinHelloAPIKitRewriteItem
 - (BOOL)wuqin_helloapikitrewrite_isText { return NO; }
+- (BOOL)wuqin_helloapikitrewrite_isCJT { return NO; }
 - (NSString *)pluginIdentifier {
-    return [self wuqin_helloapikitrewrite_isText] ? WuqinHelloAPIKitRewriteTextID : WuqinHelloAPIKitRewriteOpenID;
+    if ([self wuqin_helloapikitrewrite_isText]) return WuqinHelloAPIKitRewriteTextID;
+    if ([self wuqin_helloapikitrewrite_isCJT]) return WuqinHelloAPIKitRewriteCJTID;
+    return WuqinHelloAPIKitRewriteOpenID;
 }
 - (NSString *)tweakIdentifier { return WuqinHelloAPIKitRewriteDomain; }
-- (NSString *)name { return [self wuqin_helloapikitrewrite_isText] ? @"Hello 文本" : @"Hello 截图"; }
+- (NSString *)name {
+    if ([self wuqin_helloapikitrewrite_isText]) return @"Hello 文本";
+    if ([self wuqin_helloapikitrewrite_isCJT]) return @"CJT";
+    return @"Hello 截图";
+}
 - (NSString *)info {
-    return [self wuqin_helloapikitrewrite_isText] ? @"输入或粘贴文本，选择翻译、分词或预设" : @"请求打开 Hello 截图选区";
+    if ([self wuqin_helloapikitrewrite_isText]) return @"输入或粘贴文本，选择翻译、分词或预设";
+    if ([self wuqin_helloapikitrewrite_isCJT]) return [@"打开 " stringByAppendingString:WuqinHelloAPIKitRewriteCJTURL];
+    return @"请求打开 Hello 截图选区";
 }
 - (UIImage *)image {
-    NSString *symbol = [self wuqin_helloapikitrewrite_isText] ? @"text.quote" : @"viewfinder";
+    NSString *symbol = [self wuqin_helloapikitrewrite_isText] ? @"text.quote" :
+        ([self wuqin_helloapikitrewrite_isCJT] ? @"arrow.up.forward.app" : @"viewfinder");
     return [UIImage systemImageNamed:symbol] ?: [UIImage systemImageNamed:@"circle"];
 }
 - (UIImage *)imageForMenuAndSettings { return self.image; }
@@ -72,6 +108,7 @@ static void wuqin_helloapikitrewrite_scheduleText(void) {
 - (BOOL)isBottomPlugin { return YES; }
 - (void)bottomPluginActionTapped {
     if ([self wuqin_helloapikitrewrite_isText]) wuqin_helloapikitrewrite_scheduleText();
+    else if ([self wuqin_helloapikitrewrite_isCJT]) wuqin_helloapikitrewrite_openCJT();
     else wuqin_helloapikitrewrite_requestScreenshot();
 }
 @end
@@ -82,12 +119,19 @@ static void wuqin_helloapikitrewrite_scheduleText(void) {
 - (BOOL)wuqin_helloapikitrewrite_isText { return YES; }
 @end
 
+@interface WuqinHelloAPIKitRewriteCJTItem : WuqinHelloAPIKitRewriteItem
+@end
+@implementation WuqinHelloAPIKitRewriteCJTItem
+- (BOOL)wuqin_helloapikitrewrite_isCJT { return YES; }
+@end
+
 void wuqin_helloapikitrewrite_shell(void) {
     if (!NSThread.isMainThread) return;
     @try {
         id<WuqinHelloAPIKitRewriteShellManager> manager = wuqin_helloapikitrewrite_instance(@"SHELLXPluginManager");
         wuqin_helloapikitrewrite_registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new],
-                                                           [WuqinHelloAPIKitRewriteTextItem new]]);
+                                                           [WuqinHelloAPIKitRewriteTextItem new],
+                                                           [WuqinHelloAPIKitRewriteCJTItem new]]);
     } @catch (NSException *error) {
         NSLog(@"[WuqinHelloAPIKitRewrite] SHELLX registration stopped (%@)", error.name);
     }

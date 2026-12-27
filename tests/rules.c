@@ -105,6 +105,7 @@ static void urls(void) {
     CHECK(!wuqin_helloapikitrewrite_matchesURL(NULL, strlen(good[0])));
     for (size_t i = 0; i < sizeof(bad)/sizeof(*bad); ++i)
         CHECK(!wuqin_helloapikitrewrite_matchesURL(bad[i], strlen(bad[i])));
+    CHECK(!strcmp(WuqinHelloAPIKitRewriteCJTURLString, "ntonia://cjt"));
     for (size_t i = 0; i < 2; ++i) {
         size_t n = strlen(good[i]);
         char sample[64];

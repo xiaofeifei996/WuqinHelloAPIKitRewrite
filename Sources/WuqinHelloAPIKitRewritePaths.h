@@ -3,6 +3,8 @@
 #define WuqinHelloAPIKitRewriteDomain @"com.wuqin.helloapikitrewrite"
 #define WuqinHelloAPIKitRewriteOpenID WuqinHelloAPIKitRewriteDomain @".shellx.open"
 #define WuqinHelloAPIKitRewriteTextID WuqinHelloAPIKitRewriteDomain @".shellx.text"
+#define WuqinHelloAPIKitRewriteCJTID WuqinHelloAPIKitRewriteDomain @".shellx.cjt"
+#define WuqinHelloAPIKitRewriteCJTURL @WuqinHelloAPIKitRewriteCJTURLString
 #define WuqinHelloAPIKitRewriteSizeID WuqinHelloAPIKitRewriteDomain @".toolbar.size"
 #define WuqinHelloAPIKitRewriteDescribeID WuqinHelloAPIKitRewriteDomain @".toolbar.describe"
 #define WuqinHelloAPIKitRewriteOCRID WuqinHelloAPIKitRewriteDomain @".toolbar.ocr"

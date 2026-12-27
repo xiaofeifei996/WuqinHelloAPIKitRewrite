@@ -24,16 +24,16 @@ static void wuqin_helloapikitrewrite_showCommands(id self, SEL cmd) {
     }
 }
 
-static UIAlertAction *wuqin_helloapikitrewrite_command(UIAlertController *sheet, UIViewController *owner) {
+static UIAlertAction *wuqin_helloapikitrewrite_command(UIAlertController *sheet, UIViewController *owner,
+                                                       NSString *label, NSString *url) {
     if (sheet.preferredStyle != UIAlertControllerStyleActionSheet ||
         ![sheet.title isEqualToString:@"调用指令"] ||
         ![sheet.message isEqualToString:@"点击直接复制对应URL指令。"]) return nil;
-    NSString *url = @WuqinHelloAPIKitRewriteCommandURL;
     for (UIAlertAction *row in sheet.actions) {
         if ([row.title hasSuffix:url]) return nil;
     }
     __weak UIViewController *weakOwner = owner;
-    NSString *title = [@"Hello 截图：" stringByAppendingString:url];
+    NSString *title = [label stringByAppendingString:url];
     return [UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault
         handler:^(__unused UIAlertAction *tapped) {
             UIPasteboard.generalPasteboard.string = url;
@@ -50,8 +50,12 @@ static void wuqin_helloapikitrewrite_addCommand(UIAlertController *sheet, SEL cm
     if (!WuqinHelloAPIKitRewriteOriginalAdd) return;
     UIViewController *owner = NSThread.isMainThread ? WuqinHelloAPIKitRewriteCommandOwner : nil;
     if (owner && [action isKindOfClass:UIAlertAction.class] && action.style == UIAlertActionStyleCancel) {
-        UIAlertAction *extra = wuqin_helloapikitrewrite_command(sheet, owner);
-        if (extra) WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, extra);
+        UIAlertAction *hello = wuqin_helloapikitrewrite_command(sheet, owner, @"Hello 截图：",
+                                                                 @WuqinHelloAPIKitRewriteCommandURL);
+        if (hello) WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, hello);
+        UIAlertAction *cjt = wuqin_helloapikitrewrite_command(sheet, owner, @"CJT：",
+                                                              WuqinHelloAPIKitRewriteCJTURL);
+        if (cjt) WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, cjt);
     }
     WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, action);
 }

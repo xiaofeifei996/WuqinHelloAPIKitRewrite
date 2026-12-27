@@ -19,6 +19,7 @@ FOUNDATION_EXPORT void wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPI
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_installCommands(void);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_installURL(void);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_requestScreenshot(void);
+FOUNDATION_EXPORT void wuqin_helloapikitrewrite_openCJT(void);
 FOUNDATION_EXPORT id wuqin_helloapikitrewrite_instance(NSString *name);
 FOUNDATION_EXPORT BOOL wuqin_helloapikitrewrite_supports(SEL selector);
 FOUNDATION_EXPORT BOOL wuqin_helloapikitrewrite_canSendImage(void);

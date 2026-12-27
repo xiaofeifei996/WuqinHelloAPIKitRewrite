@@ -47,6 +47,10 @@ static inline bool wuqin_helloapikitrewrite_matchesURL(const char *value, size_t
     return memcmp(value + 6, canonical + (length == full ? 6 : 8), length - 6) == 0;
 }
 
+
+// Exact scheme and host supplied by the user. No aliases or parameters.
+#define WuqinHelloAPIKitRewriteCJTURLString "ntonia://cjt"
+
 // One accepted tap = one post. Never use the return code as a UI signal.
 static inline bool wuqin_helloapikitrewrite_acceptTap(double now, double *next) {
     if (!next || !__builtin_isfinite(now) || now < *next) return false;
