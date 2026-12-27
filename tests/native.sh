@@ -9,6 +9,6 @@ xcrun clang -fobjc-arc -fblocks -Wall -Wextra -IHeaders -ISources \
     tests/WuqinHelloAPIKitRewriteNativeTests.mm -framework Foundation -lc++ -o "$work/native"
 
 # Each process gets fresh runtime classes and registration state.
-for scenario in reenter new-only fallback absent bad-abi bad-gate unknown-array dict gate mismatch host refused; do
+for scenario in reenter new-only fallback absent bad-abi bad-gate unknown-array dict gate mismatch host refused isolated isolated-refused; do
     "$work/native" "$scenario"
 done

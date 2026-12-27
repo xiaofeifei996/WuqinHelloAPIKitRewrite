@@ -68,7 +68,12 @@ static Class wuqin_helloapikitrewrite_testAlias(const char *name, Class base, SE
 - (id)plugins { return [items copy]; }
 - (void)registerPlugin:(id)plugin {
     NSString *key = [plugin pluginIdentifier];
-    CHECK([bottom indexOfObjectIdenticalTo:plugin] != NSNotFound || object_getClass(plugin) == selected);
+    CHECK([bottom indexOfObjectIdenticalTo:plugin] != NSNotFound || object_getClass(plugin) == selected ||
+          ([mode hasPrefix:@"isolated-"] && [key isEqual:WuqinHelloAPIKitRewriteCJTID]));
+    if ([mode isEqual:@"isolated-refused"] && [key isEqual:WuqinHelloAPIKitRewriteCJTID]) {
+        refused = YES;
+        return;
+    }
     if ([mode isEqual:@"host"] || [mode isEqual:@"refused"]) {
         if ([key isEqual:wuqin_helloapikitrewrite_testID(2)]) { refused = YES; return; }
         if ([mode isEqual:@"host"] && [key isEqual:wuqin_helloapikitrewrite_testID(3)]) {
@@ -99,19 +104,39 @@ int main(int argc, char **argv) {
         NSString *open = WuqinHelloAPIKitRewriteOpenID, *text = WuqinHelloAPIKitRewriteTextID;
         NSString *a = wuqin_helloapikitrewrite_testID(1), *b = wuqin_helloapikitrewrite_testID(2);
         NSString *c = wuqin_helloapikitrewrite_testID(3), *d = wuqin_helloapikitrewrite_testID(4);
-        NSString *cjt = WuqinHelloAPIKitRewriteCJTID;
-        bottom = @[wuqin_helloapikitrewrite_testEntry(open), wuqin_helloapikitrewrite_testEntry(text),
-                   wuqin_helloapikitrewrite_testEntry(cjt)];
-        NSArray *want = @[open, text, cjt, a, b, c, d];
+        bottom = @[wuqin_helloapikitrewrite_testEntry(open), wuqin_helloapikitrewrite_testEntry(text)];
+        NSArray *want = @[open, text, a, b, c, d];
         items = [NSMutableArray array];
         WuqinHelloAPIKitRewriteTestManager *manager = [WuqinHelloAPIKitRewriteTestSyncManager new];
         Class plain = WuqinHelloAPIKitRewriteTestAction.class, guarded = WuqinHelloAPIKitRewriteTestGuarded.class;
+        if ([mode hasPrefix:@"isolated-"]) {
+            NSString *cjt = WuqinHelloAPIKitRewriteCJTID;
+            selected = wuqin_helloapikitrewrite_testAlias("TBPJTG", guarded, NULL, NULL);
+            pending = [NSMutableSet setWithArray:@[open, text, a, b, c, d]];
+            wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+            CHECK(!pending.count && [(NSArray *)items count] == 6 && syncs == 1);
+            unsigned legacySyncs = syncs;
+            bottom = @[wuqin_helloapikitrewrite_testEntry(cjt)];
+            pending = [NSMutableSet setWithObject:cjt];
+            wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+            BOOL published = [[items valueForKey:@"pluginIdentifier"] containsObject:cjt];
+            if ([mode isEqual:@"isolated-refused"]) {
+                CHECK(refused && !published && pending.count == 1 && syncs == legacySyncs);
+            } else {
+                CHECK([mode isEqual:@"isolated"] && published && !pending.count &&
+                      [(NSArray *)items count] == 7 && syncs == legacySyncs + 1);
+                wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+                CHECK(syncs == legacySyncs + 1 && [(NSArray *)items count] == 7);
+            }
+            printf("PASS native/%s: legacy entries retained; long screenshot isolated\n", argv[1]);
+            return 0;
+        }
         if ([mode isEqual:@"absent"]) {
-            want = @[open, text, cjt];
+            want = @[open, text];
         } else if ([mode isEqual:@"new-only"]) {
             manager = [WuqinHelloAPIKitRewriteTestManager new]; // neither optional method
             selected = wuqin_helloapikitrewrite_testAlias("NYIBQT", plain, NULL, NULL);
-            items = [NSMutableSet setWithArray:@[text, cjt, wuqin_helloapikitrewrite_testEntry(c), @42]];
+            items = [NSMutableSet setWithArray:@[text, wuqin_helloapikitrewrite_testEntry(c), @42]];
             want = @[open, a, b, d];
         } else if ([mode isEqual:@"fallback"]) {
             wuqin_helloapikitrewrite_testAlias("TBPJTG", plain, @selector(setMySnapperAction_:), "v@:q");
@@ -119,11 +144,11 @@ int main(int argc, char **argv) {
         } else if ([mode isEqual:@"bad-abi"]) {
             wuqin_helloapikitrewrite_testAlias("TBPJTG", plain, @selector(processImage:), "i@:@");
             wuqin_helloapikitrewrite_testAlias("NYIBQT", plain, @selector(mySnapperAction_), "q@:");
-            want = @[open, text, cjt];
+            want = @[open, text];
         } else if ([mode isEqual:@"bad-gate"]) {
             wuqin_helloapikitrewrite_testAlias("TBPJTG", plain, @selector(pluginIdentifier), "i@:");
             wuqin_helloapikitrewrite_testAlias("NYIBQT", guarded, @selector(shouldRegister), "i@:");
-            want = @[open, text, cjt];
+            want = @[open, text];
         } else {
             selected = wuqin_helloapikitrewrite_testAlias("TBPJTG", guarded, NULL, NULL);
             wuqin_helloapikitrewrite_testAlias("NYIBQT", plain, NULL, NULL);
@@ -132,15 +157,15 @@ int main(int argc, char **argv) {
                 wuqin_helloapikitrewrite_registerEntries(manager, bottom);
                 CHECK(!syncs); // pending is nil: any submission above also fails
                 items = [@[open, wuqin_helloapikitrewrite_testEntry(b), NSNull.null] mutableCopy];
-                want = @[text, cjt, a, c, d];
+                want = @[text, a, c, d];
             } else if ([mode isEqual:@"dict"]) {
                 items = [@{a: @42, @"x": wuqin_helloapikitrewrite_testEntry(b), @7: text} mutableCopy];
-                want = @[open, cjt, c, d];
+                want = @[open, c, d];
             } else if ([mode isEqual:@"refused"]) {
-                items = [@[open, text, cjt, a, c, d] mutableCopy];
+                items = [@[open, text, a, c, d] mutableCopy];
                 want = @[];
             } else if ([@[@"gate", @"mismatch", @"host"] containsObject:mode]) {
-                want = @[open, text, cjt, a, d];
+                want = @[open, text, a, d];
             } else CHECK([mode isEqual:@"reenter"]);
         }
 

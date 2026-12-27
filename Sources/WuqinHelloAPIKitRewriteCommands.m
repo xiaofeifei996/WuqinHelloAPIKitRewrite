@@ -53,9 +53,9 @@ static void wuqin_helloapikitrewrite_addCommand(UIAlertController *sheet, SEL cm
         UIAlertAction *hello = wuqin_helloapikitrewrite_command(sheet, owner, @"Hello 截图：",
                                                                  @WuqinHelloAPIKitRewriteCommandURL);
         if (hello) WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, hello);
-        UIAlertAction *cjt = wuqin_helloapikitrewrite_command(sheet, owner, @"CJT：",
+        UIAlertAction *longScreenshot = wuqin_helloapikitrewrite_command(sheet, owner, @"长截图：",
                                                               WuqinHelloAPIKitRewriteCJTURL);
-        if (cjt) WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, cjt);
+        if (longScreenshot) WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, longScreenshot);
     }
     WuqinHelloAPIKitRewriteOriginalAdd(sheet, cmd, action);
 }

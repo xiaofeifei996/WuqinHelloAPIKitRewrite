@@ -1,8 +1,8 @@
 # Hello API 工具箱 · 5.3.0
 
-包名 `com.wuqin.helloapikitrewrite`，可直接升级 5.2.0-1。SpringBoard 注册 SHELLX 菜单、Hello 截图工具栏并响应截图链接；「设置」进程仅为 SHELLX 增加复制指令。不改动 SHELLX 内置的「翻译」。新增「CJT」底部菜单项，可直开 `ntonia://cjt`；「调用指令」中也加入对应复制项。
+包名 `com.wuqin.helloapikitrewrite`，可直接升级 5.2.0-1。SpringBoard 注册 SHELLX 菜单、Hello 截图工具栏并响应截图链接；「设置」进程仅为 SHELLX 增加复制指令。不改动 SHELLX 内置的「翻译」。新增「长截图」底部菜单项，可直开 `ntonia://cjt`；「调用指令」中也加入对应复制项。
 
-**升级前请停用旧的 SHELLX × Hello 桥接 / 独立启动器。** 旧桥是另一个包，安装本版不会自动卸载它。同时启用时可能出现两个「Hello 截图」或重复处理同一链接。
+**升级前请停用旧的 SHELLX × Hello 桥接 / 独立启动器。** 旧桥是另一个包，安装本版不会自动卸载它。同时启用时可能出现重复的旧菜单或重复处理同一链接。
 
 ## 恢复的四个 Hello 图片动作
 
@@ -12,7 +12,7 @@
 
 ## 截图 URL
 
-在 **SHELLX → 截图设置 → 调用指令** 中，点「Hello 截图」或「CJT」只复制对应地址，不会直接执行操作。CJT 地址为 `ntonia://cjt`；也可将其填入快捷指令的「URL」动作，再接「打开 URL」。
+在 **SHELLX → 截图设置 → 调用指令** 中，点「Hello 截图」或「长截图」只复制对应地址，不会直接执行操作。长截图地址为 `ntonia://cjt`；也可将其填入快捷指令的「URL」动作，再接「打开 URL」。
 
 ```text
 prefs://root=shellx_hello
@@ -20,9 +20,9 @@ prefs://root=shellx_hello
 
 兼容旧的 `prefs:root=shellx_hello` 写法。仅 `prefs` 大小写不敏感，不接受参数、路径、片段或编码别名。其他地址（含 `shellx_freeze`、`shellx_full`、`shellx_area`）交回原处理程序。
 
-截图地址与 SHELLX「Hello 截图」走同一条路径。插件收到后主线程直接发截图通知，不等待 350 ms；450 ms 内重复触发会被忽略。只有「Hello 文本」保留原过渡时间。实际弹出速度仍取决于系统分发和 Hello 响应。
+截图 URL 与 SHELLX「Hello 截图」共用防重复触发窗口，该窗口只拒绝重复请求，不会延后首击；「Hello 文本」保留原过渡时间。
 
-CJT 菜单项使用系统 `UIApplication.openURL:options:completionHandler:` 打开精确地址 `ntonia://cjt`，有独立防连点；如果系统拒绝或未安装对应应用，会提示无法打开。该菜单和「调用指令」复制项使用同一个 URL。
+「长截图」菜单项注册后，主线程收到点按即通过 UIKit 打开 `ntonia://cjt`，不加等待或冷却。若系统拒绝或未安装对应应用，会提示无法打开。
 
 ## 获取 RootHide 测试包
 
@@ -36,7 +36,7 @@ CJT 菜单项使用系统 `UIApplication.openURL:options:completionHandler:` 打
 | --- | --- |
 | Hello 截图 | 在主线程点击直接发送一次截图通知，不再等待 350 ms；若宿主从其他线程调用，只切回主线程一次。按钮已在启动时申请注册，缺失项在发送后尝试补齐。截图和 URL 共用 450 ms 防连点，不延后首次触发。 |
 | Hello 文本 | 输入或主动粘贴，点「选择操作」：AI 翻译成中文、分词、选择 Hello 预设、仅复制全文。灰色项表示当前进程缺少对应接口。 |
-| CJT | 主线程通过 UIKit 打开 `ntonia://cjt`；450 ms 防连点独立于截图和文本动作。系统无法打开时显示提示。 |
+| 长截图 | 主线程直接通过 UIKit 打开 `ntonia://cjt`；无 450 ms 冷却。系统无法打开时显示提示。 |
 
 另外，在 Hello 的全屏和选区截图工具栏中，扩展按接口可用性申请注册「复制像素尺寸」「AI 看图」「AI 图片取字」「AI 图片翻译」。它们不是另外四个 SHELLX 入口。复制尺寸不发送图片；AI 项需在确认框中点「发送图片」。
 
@@ -58,7 +58,7 @@ sh tests/run.sh
 # 可选：额外核对上游公开头文件和通知示例
 sh tests/run.sh /path/to/HelloKbAI-API
 
-# macOS + Xcode：用 12 种模拟场景验证 SHELLX 原生动作注册
+# macOS + Xcode：用 14 种模拟场景验证 SHELLX 原生动作和独立长截图注册
 sh tests/native.sh
 ```
 
@@ -92,8 +92,8 @@ python3 tests/check_macho.py arm64e dylib --stage "$out"
 ## 真机验收清单（尚未执行）
 
 - 在 Hello 里给 1–4 项分配不同动作，在 SHELLX 的图片菜单中分别点击，确认图片交给对应的 Hello 动作，且已有项目不重复。
-- 关闭并重新打开「设置」，在 SHELLX 的「截图设置 → 调用指令」中确认「Hello 截图」和「CJT」各出现一项。点按只复制地址；用快捷指令的「打开 URL」执行。检查原有指令仍可使用。
-- 两个 SHELLX 底部入口各出现一次，原生「翻译」名称与行为保持不变。
+- 关闭并重新打开「设置」，在 SHELLX 的「截图设置 → 调用指令」中确认「Hello 截图」和「长截图」各出现一项。点按只复制地址；用快捷指令的「打开 URL」执行。检查原有指令仍可使用。
+- 三个 SHELLX 底部入口各出现一次，原生「翻译」名称与行为保持不变。
 - 首次和再次点击「Hello 截图」都应出现 Hello 界面，且截图中没有 SHELLX 菜单残影。快速双击不重复打开。主线程直接发送通知不代表界面零耗时；若未出现，分开核对 Hello 自身截图功能、通知接收和工具栏加载。
 - 在全屏及选区用无敏感信息的测试图片，分别检查复制尺寸与实际像素是否一致；取消 AI 确认不发送，确认后再验证响应。
 - 打开文本面板应为空。粘贴多行文本，验证全文复制保留换行、取消不修改剪贴板、空输入不发送。再验证可用的翻译、分词和预设菜单。

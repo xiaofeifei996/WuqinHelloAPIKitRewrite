@@ -40,11 +40,19 @@ check(len(suffixes) == 7 and set(suffixes) == {'.shellx.open','.shellx.text','.s
 check('dispatch_get_main_queue()' in main and 'dispatch_after' not in main and
       'removeObserver:' in main and '__block __weak id token' in main,
       'launch observer cleanup and no timer polling')
-check('Hello 截图' in shell and 'Hello 文本' in shell and 'WuqinHelloAPIKitRewriteCJTItem' in shell and
-      'WuqinHelloAPIKitRewriteCJTID' in shell and 'registerEntries(manager,' in shell and
-      'registerPlugin:item' in native and native.count('[manager plugins]') >= 2 and
-      'registered[key] = item' in native and 'busy = NO;' in native,
-      'bottom entries, shared read-back, reentrancy guard')
+legacy_items = shell.split('@interface WuqinHelloAPIKitRewriteItem : NSObject', 1)[1].split(
+    '// CJT has its own concrete class', 1)[0].rstrip()
+import hashlib
+legacy_classes_unchanged = hashlib.sha256(legacy_items.encode()).hexdigest() == \
+    '3ef9762ca4c78a9946ca91e977df58bb4b55cf6663e16da82e87622f79f04ffe'
+registration = shell.split('void wuqin_helloapikitrewrite_shell(void) {', 1)[1]
+check(legacy_classes_unchanged and
+      'registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new],\n                                                           [WuqinHelloAPIKitRewriteTextItem new]])' in registration and
+      registration.index('registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new]') <
+      registration.index('dispatch_async(dispatch_get_main_queue()') <
+      registration.index('registerEntries(manager, @[[WuqinHelloAPIKitRewriteCJTItem new]])'),
+      'preserve release-5.3.0-4 legacy menu classes and defer isolated CJT registration')
+
 check('cn.zqbb.snapper3.plugin.ai.action.%d' in native and 'native ? 4u' in native and
       'i - bottom.count) + 1' in native and '@[@"TBPJTG", @"NYIBQT"]' in native and
       'mySnapperAction_] != slot' in native and '[key isEqual:[item pluginIdentifier]]' in native,
@@ -56,7 +64,7 @@ tap = shell.split('- (void)bottomPluginActionTapped {', 1)[1].split('\n}', 1)[0]
 request = shell.split('void wuqin_helloapikitrewrite_requestScreenshot(void) {', 1)[1].split('\n}', 1)[0]
 shot = shell.split('static void wuqin_helloapikitrewrite_screenshotOnMain(void) {', 1)[1].split('\n}', 1)[0]
 text_timer = shell.split('static void wuqin_helloapikitrewrite_scheduleText(void) {', 1)[1].split('\n}', 1)[0]
-check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 2 and shell.count('static double nextTap;') == 2 and
+check(shell.count('wuqin_helloapikitrewrite_acceptTap(') == 1 and shell.count('static double nextTap;') == 1 and
       shell.count('if (!wuqin_helloapikitrewrite_beginAction()) return;') == 2 and
       'isProtectedDataAvailable &&' in shell and 'if (!UIApplication.sharedApplication.isProtectedDataAvailable)' in shell,
       'shared protected-data and tap guard; recheck delayed actions')
@@ -76,14 +84,13 @@ check('scheduleText();' in tap and 'scheduleText' not in request + shot + url an
       'only the text panel retains the transition delay')
 cjt = shell.split('void wuqin_helloapikitrewrite_openCJT(void) {', 1)[1].split('\n}', 1)[0]
 check('FOUNDATION_EXPORT void wuqin_helloapikitrewrite_openCJT(void);' in all_code and
-      'wuqin_helloapikitrewrite_acceptTap(' in cjt and
+      'wuqin_helloapikitrewrite_acceptTap(' not in cjt and 'static double nextTap;' not in cjt and
       'wuqin_helloapikitrewrite_matches(app, selector, "v@@?")' in cjt and
       '[app openURL:url options:@{} completionHandler:' in cjt and
       'WuqinHelloAPIKitRewriteCJTURLString "ntonia://cjt"' in files['Rules'] and
       'isProtectedDataAvailable' in cjt and
-      cjt.index('isProtectedDataAvailable') < cjt.index('wuqin_helloapikitrewrite_acceptTap(') <
-      cjt.index('[app openURL:url options:@{} completionHandler:'),
-      'CJT menu opens exact URL with guarded public UIKit ABI')
+      cjt.index('isProtectedDataAvailable') < cjt.index('[app openURL:url options:@{} completionHandler:'),
+      'CJT opens exact URL immediately without a tap cooldown')
 
 check(not re.search(r'%hook|%new|class_addProtocol|class_replaceMethod|method_exchangeImplementations|Snapper3Plugin|@"translate"', all_code)
       and all_code.count('MSHookMessageEx(') == url.count('MSHookMessageEx(') + commands.count('MSHookMessageEx(') == 6,
@@ -100,8 +107,8 @@ check('@"SSAreaSettingsController"' in commands and '@"showURLSchemes"' in comma
       commands.count('UIPasteboard.generalPasteboard.string = url;') == 1 and
       commands.count('wuqin_helloapikitrewrite_command(sheet, owner,') == 2 and
       commands.count('OriginalAdd(sheet, cmd, hello)') == 1 and
-      commands.count('OriginalAdd(sheet, cmd, cjt)') == 1 and
-      commands.index('OriginalAdd(sheet, cmd, hello)') < commands.index('OriginalAdd(sheet, cmd, cjt)') <
+      commands.count('OriginalAdd(sheet, cmd, longScreenshot)') == 1 and
+      commands.index('OriginalAdd(sheet, cmd, hello)') < commands.index('OriginalAdd(sheet, cmd, longScreenshot)') <
       commands.index('OriginalAdd(sheet, cmd, action)'),
       'copy-only Hello and CJT rows; preserve cancel and avoid duplicate commands')
 topic = 'cn.zqbb.hello.keyboard.ai.screenshot.notif'
