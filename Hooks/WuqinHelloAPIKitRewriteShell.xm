@@ -41,12 +41,12 @@ void wuqin_helloapikitrewrite_openCJT(void) {
     SEL selector = @selector(openURL:options:completionHandler:);
     NSURL *url = [NSURL URLWithString:WuqinHelloAPIKitRewriteCJTURL];
     if (!url || !wuqin_helloapikitrewrite_matches(app, selector, "v@@?")) {
-        wuqin_helloapikitrewrite_notice(@"当前系统不支持打开长截图指令。");
+        wuqin_helloapikitrewrite_notice(@"当前系统不支持打开 Ntonia 长截图指令。");
         return;
     }
     [app openURL:url options:@{} completionHandler:^(BOOL success) {
         if (!success) dispatch_async(dispatch_get_main_queue(), ^{
-            wuqin_helloapikitrewrite_notice([NSString stringWithFormat:@"无法打开长截图指令 %@，请确认已安装对应应用。",
+            wuqin_helloapikitrewrite_notice([NSString stringWithFormat:@"无法打开 Ntonia 长截图指令 %@，请确认已安装对应应用。",
                                                 WuqinHelloAPIKitRewriteCJTURL]);
         });
     }];
@@ -112,8 +112,8 @@ static void wuqin_helloapikitrewrite_scheduleText(void) {
 @implementation WuqinHelloAPIKitRewriteCJTItem
 - (NSString *)pluginIdentifier { return WuqinHelloAPIKitRewriteCJTID; }
 - (NSString *)tweakIdentifier { return WuqinHelloAPIKitRewriteDomain; }
-- (NSString *)name { return @"长截图"; }
-- (NSString *)info { return [@"打开 " stringByAppendingString:WuqinHelloAPIKitRewriteCJTURL]; }
+- (NSString *)name { return @"Ntonia 长截图"; }
+- (NSString *)info { return [@"打开 Ntonia 长截图：" stringByAppendingString:WuqinHelloAPIKitRewriteCJTURL]; }
 - (UIImage *)image {
     return [UIImage systemImageNamed:@"arrow.up.forward.app"] ?: [UIImage systemImageNamed:@"circle"];
 }

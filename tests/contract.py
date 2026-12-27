@@ -46,7 +46,7 @@ import hashlib
 legacy_classes_unchanged = hashlib.sha256(legacy_items.encode()).hexdigest() == \
     '3ef9762ca4c78a9946ca91e977df58bb4b55cf6663e16da82e87622f79f04ffe'
 registration = shell.split('void wuqin_helloapikitrewrite_shell(void) {', 1)[1]
-check(legacy_classes_unchanged and
+check(legacy_classes_unchanged and 'return @"Ntonia 长截图";' in shell and
       'registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new],\n                                                           [WuqinHelloAPIKitRewriteTextItem new]])' in registration and
       registration.index('registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new]') <
       registration.index('dispatch_async(dispatch_get_main_queue()') <
@@ -110,7 +110,7 @@ check('@"SSAreaSettingsController"' in commands and '@"showURLSchemes"' in comma
       commands.count('OriginalAdd(sheet, cmd, longScreenshot)') == 1 and
       commands.index('OriginalAdd(sheet, cmd, hello)') < commands.index('OriginalAdd(sheet, cmd, longScreenshot)') <
       commands.index('OriginalAdd(sheet, cmd, action)'),
-      'copy-only Hello and CJT rows; preserve cancel and avoid duplicate commands')
+      'copy-only Hello and Ntonia long screenshot rows; preserve cancel and avoid duplicate commands')
 topic = 'cn.zqbb.hello.keyboard.ai.screenshot.notif'
 check(topic in paths and all_code.count('notify_post(') == 1 and 'status != NOTIFY_STATUS_OK' in shell,
       'one notification call site; only error feedback')
