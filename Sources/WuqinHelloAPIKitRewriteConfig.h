@@ -14,7 +14,7 @@ FOUNDATION_EXPORT const WuqinHelloAPIKitRewriteAction
     WuqinHelloAPIKitRewriteActions[WuqinHelloAPIKitRewriteImageCount];
 FOUNDATION_EXPORT BOOL wuqin_helloapikitrewrite_matches(id target, SEL selector, const char *signature);
 FOUNDATION_EXPORT BOOL wuqin_helloapikitrewrite_instanceABI(Class cls, SEL selector, const char *signature);
-FOUNDATION_EXPORT void wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPIKitRewriteShellManager> manager,
+FOUNDATION_EXPORT BOOL wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPIKitRewriteShellManager> manager,
                                                                NSArray *bottom);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_installCommands(void);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_installURL(void);

@@ -50,15 +50,16 @@ static id wuqin_helloapikitrewrite_makeSlot(Class cls, int slot, NSString *key) 
 }
 
 // Each accepted object stays alive for SHELLX. Never replace an ID we don't own.
-void wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPIKitRewriteShellManager> manager,
+// Return YES only when every requested bottom entry is visible in manager.plugins.
+BOOL wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPIKitRewriteShellManager> manager,
                                               NSArray *bottom) {
     static BOOL busy;
     static NSMutableDictionary<NSString *, id> *registered;
-    if (!NSThread.isMainThread || busy) return;
+    if (!NSThread.isMainThread || busy) return NO;
     busy = YES;
     @try {
         if (!wuqin_helloapikitrewrite_matches(manager, @selector(plugins), "@") ||
-            !wuqin_helloapikitrewrite_matches(manager, @selector(registerPlugin:), "v@")) return;
+            !wuqin_helloapikitrewrite_matches(manager, @selector(registerPlugin:), "v@")) return NO;
         if (!registered) registered = [NSMutableDictionary dictionary];
         // Choose by structural ABI once. Never switch class on a refusal.
         Class native = wuqin_helloapikitrewrite_slotClass();
@@ -72,7 +73,7 @@ void wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPIKitRewriteShellMan
                                      : [item pluginIdentifier];
                 if (!key.length || registered[key]) continue;
                 NSSet *ids = wuqin_helloapikitrewrite_ids([manager plugins]);
-                if (!ids) break;
+                if (!ids) return NO;
                 if ([ids containsObject:key]) continue;
                 if ([key isEqual:WuqinHelloAPIKitRewriteOpenID] &&
                     [ids containsObject:@"com.axs.shellxhellolauncher.open"]) continue;
@@ -89,8 +90,16 @@ void wuqin_helloapikitrewrite_registerEntries(id<WuqinHelloAPIKitRewriteShellMan
         }
         if (added && wuqin_helloapikitrewrite_matches(manager, @selector(syncPluginsToSettings), "v"))
             [manager syncPluginsToSettings];
+        NSSet<NSString *> *finalIDs = wuqin_helloapikitrewrite_ids([manager plugins]);
+        if (!finalIDs) return NO;
+        for (id<WuqinHelloAPIKitRewriteIdentity> item in bottom) {
+            NSString *key = [item pluginIdentifier];
+            if (![finalIDs containsObject:key]) return NO;
+        }
+        return YES;
     } @catch (NSException *error) {
         NSLog(@"[WuqinHelloAPIKitRewrite] SHELLX metadata unavailable (%@)", error.name);
+        return NO;
     } @finally {
         busy = NO;
     }

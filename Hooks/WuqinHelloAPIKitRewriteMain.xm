@@ -1,8 +1,11 @@
 #import "WuqinHelloAPIKitRewriteConfig.h"
 
-// SHELLX may be loaded after SpringBoard becomes active. Retry on bundle-load
-// events (never a timer loop), then remove the observer after manager readiness.
+// SHELLX may initialize its singleton after SpringBoard's bundle-load event.
+// Confirm both legacy IDs and use bounded launch retries; never run a timer loop.
 static id WuqinHelloAPIKitRewriteShellBundleObserver;
+static BOOL WuqinHelloAPIKitRewriteShellReady;
+static NSUInteger WuqinHelloAPIKitRewriteShellRetryIndex;
+static const NSTimeInterval WuqinHelloAPIKitRewriteShellRetryDelays[] = {1, 2, 5, 12, 30};
 
 static void wuqin_helloapikitrewrite_removeShellObserver(void) {
     id observer = WuqinHelloAPIKitRewriteShellBundleObserver;
@@ -11,10 +14,26 @@ static void wuqin_helloapikitrewrite_removeShellObserver(void) {
     WuqinHelloAPIKitRewriteShellBundleObserver = nil;
 }
 
-static void wuqin_helloapikitrewrite_registerShellWhenReady(void) {
-    if (!wuqin_helloapikitrewrite_shell()) return;
+static BOOL wuqin_helloapikitrewrite_registerShellWhenReady(void) {
+    if (WuqinHelloAPIKitRewriteShellReady) return YES;
+    if (!wuqin_helloapikitrewrite_shell()) return NO;
+    WuqinHelloAPIKitRewriteShellReady = YES;
     wuqin_helloapikitrewrite_removeShellObserver();
     wuqin_helloapikitrewrite_toolbar();
+    return YES;
+}
+
+static void wuqin_helloapikitrewrite_scheduleShellRetry(void) {
+    const NSUInteger count = sizeof(WuqinHelloAPIKitRewriteShellRetryDelays) /
+        sizeof(WuqinHelloAPIKitRewriteShellRetryDelays[0]);
+    if (WuqinHelloAPIKitRewriteShellReady || WuqinHelloAPIKitRewriteShellRetryIndex >= count) return;
+    NSTimeInterval delay = WuqinHelloAPIKitRewriteShellRetryDelays[WuqinHelloAPIKitRewriteShellRetryIndex++];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        if (WuqinHelloAPIKitRewriteShellReady) return;
+        if (!wuqin_helloapikitrewrite_registerShellWhenReady())
+            wuqin_helloapikitrewrite_scheduleShellRetry();
+    });
 }
 
 static void wuqin_helloapikitrewrite_observeShellLoad(void) {
@@ -22,7 +41,8 @@ static void wuqin_helloapikitrewrite_observeShellLoad(void) {
     WuqinHelloAPIKitRewriteShellBundleObserver = [NSNotificationCenter.defaultCenter
         addObserverForName:NSBundleDidLoadNotification object:nil queue:NSOperationQueue.mainQueue
         usingBlock:^(__unused NSNotification *note) {
-            wuqin_helloapikitrewrite_registerShellWhenReady();
+            if (!wuqin_helloapikitrewrite_registerShellWhenReady())
+                wuqin_helloapikitrewrite_scheduleShellRetry();
         }];
 }
 
@@ -49,10 +69,12 @@ static void wuqin_helloapikitrewrite_start(void) {
                     (void)note;
                     id observer = token;
                     if (observer) [NSNotificationCenter.defaultCenter removeObserver:observer];
-                    wuqin_helloapikitrewrite_registerShellWhenReady();
+                    if (!wuqin_helloapikitrewrite_registerShellWhenReady())
+                        wuqin_helloapikitrewrite_scheduleShellRetry();
                 }];
             }
-            wuqin_helloapikitrewrite_registerShellWhenReady();
+            if (!wuqin_helloapikitrewrite_registerShellWhenReady())
+                wuqin_helloapikitrewrite_scheduleShellRetry();
             wuqin_helloapikitrewrite_toolbar();
         });
     }

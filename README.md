@@ -24,7 +24,7 @@ prefs://root=shellx_hello
 
 Ntonia 长截图菜单项注册后，主线程收到点按即通过 UIKit 打开 `ntonia://cjt`，不加等待或冷却。若系统拒绝或未安装对应应用，会提示无法打开。
 
-SpringBoard 启动时如果 `SHELLXPluginManager` 尚未加载，会监听系统 bundle 加载事件并在后续事件里重试；成功注册后立即移除监听，不用定时轮询。
+SpringBoard 启动时如果 `SHELLXPluginManager` 尚未初始化，会监听 bundle 加载事件，并在 1、2、5、12、30 秒各做一次有限重试；管理器列表中确认两个旧入口都已出现后即停止并移除监听，不会无限轮询。
 
 ## 获取 RootHide 测试包
 

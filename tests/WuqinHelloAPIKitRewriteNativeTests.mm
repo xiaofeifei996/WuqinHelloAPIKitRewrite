@@ -113,19 +113,19 @@ int main(int argc, char **argv) {
             NSString *cjt = WuqinHelloAPIKitRewriteCJTID;
             selected = wuqin_helloapikitrewrite_testAlias("TBPJTG", guarded, NULL, NULL);
             pending = [NSMutableSet setWithArray:@[open, text, a, b, c, d]];
-            wuqin_helloapikitrewrite_registerEntries(manager, bottom);
-            CHECK(!pending.count && [(NSArray *)items count] == 6 && syncs == 1);
+            BOOL legacyReady = wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+            CHECK(legacyReady && !pending.count && [(NSArray *)items count] == 6 && syncs == 1);
             unsigned legacySyncs = syncs;
             bottom = @[wuqin_helloapikitrewrite_testEntry(cjt)];
             pending = [NSMutableSet setWithObject:cjt];
-            wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+            BOOL cjtReady = wuqin_helloapikitrewrite_registerEntries(manager, bottom);
             BOOL published = [[items valueForKey:@"pluginIdentifier"] containsObject:cjt];
             if ([mode isEqual:@"isolated-refused"]) {
-                CHECK(refused && !published && pending.count == 1 && syncs == legacySyncs);
+                CHECK(!cjtReady && refused && !published && pending.count == 1 && syncs == legacySyncs);
             } else {
-                CHECK([mode isEqual:@"isolated"] && published && !pending.count &&
+                CHECK([mode isEqual:@"isolated"] && cjtReady && published && !pending.count &&
                       [(NSArray *)items count] == 7 && syncs == legacySyncs + 1);
-                wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+                CHECK(wuqin_helloapikitrewrite_registerEntries(manager, bottom));
                 CHECK(syncs == legacySyncs + 1 && [(NSArray *)items count] == 7);
             }
             printf("PASS native/%s: legacy entries retained; long screenshot isolated\n", argv[1]);
@@ -172,7 +172,7 @@ int main(int argc, char **argv) {
         pending = [NSMutableSet setWithArray:want];
         unsigned expectedSyncs = want.count && [manager respondsToSelector:@selector(syncPluginsToSettings)];
         for (int launch = 0; launch < 2; ++launch) {
-            wuqin_helloapikitrewrite_registerEntries(manager, bottom);
+            CHECK(wuqin_helloapikitrewrite_registerEntries(manager, bottom));
             CHECK(!pending.count && syncs == expectedSyncs);
         }
         if ([mode isEqual:@"reenter"]) CHECK(reentered);

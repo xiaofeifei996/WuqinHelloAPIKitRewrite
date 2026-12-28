@@ -31,13 +31,15 @@ check(plist == {'Filter': {'Bundles': hosts}} and [meta['bundle']] + meta['addit
       start.index('if ([host isEqualToString:@"com.apple.Preferences"])') < start.index('installCommands();') <
       start.index('if (![host isEqualToString:@"com.apple.springboard"])') <
       start.index('installURL();') < start.index('wuqin_helloapikitrewrite_observeShellLoad();') <
-      start.index('wuqin_helloapikitrewrite_registerShellWhenReady();'),
+      start.index('wuqin_helloapikitrewrite_registerShellWhenReady())'),
       'Settings copies only; SpringBoard retries SHELLX registration after late bundle load')
 check('NSBundleDidLoadNotification' in main and
-      'if (!wuqin_helloapikitrewrite_shell()) return;' in main and
+      'if (!wuqin_helloapikitrewrite_shell()) return NO;' in main and
       'wuqin_helloapikitrewrite_removeShellObserver();' in main and
-      'dispatch_after' not in main,
-      'event-driven late SHELLX manager retry with no polling')
+      'static const NSTimeInterval WuqinHelloAPIKitRewriteShellRetryDelays[] = {1, 2, 5, 12, 30};' in main and
+      'WuqinHelloAPIKitRewriteShellRetryIndex++' in main and
+      'wuqin_helloapikitrewrite_scheduleShellRetry();' in main,
+      'bundle-event plus five bounded retries; stop after actual registration')
 check(meta['package'] == control['Package'] and '@"' + control['Package'] + '"' in paths,
       'consistent independent package')
 check({'com.iosdump.shellx','cn.zqbb.hello.keyboard.ai','firmware (>= 16.0)'} <=
@@ -45,9 +47,10 @@ check({'com.iosdump.shellx','cn.zqbb.hello.keyboard.ai','firmware (>= 16.0)'} <=
 suffixes = re.findall(r'Domain @"([.][^"]+)"', paths)
 check(len(suffixes) == 7 and set(suffixes) == {'.shellx.open','.shellx.text','.shellx.cjt','.toolbar.size',
       '.toolbar.describe','.toolbar.ocr','.toolbar.translate'}, 'seven unique namespaced identifiers')
-check('dispatch_get_main_queue()' in main and 'dispatch_after' not in main and
+check('dispatch_get_main_queue()' in main and 'dispatch_after' in main and
+      'static const NSTimeInterval WuqinHelloAPIKitRewriteShellRetryDelays[] = {1, 2, 5, 12, 30};' in main and
       'removeObserver:' in main and '__block __weak id token' in main,
-      'launch observer cleanup and no timer polling')
+      'main-queue registration with bounded retry and observer cleanup')
 legacy_items = shell.split('@interface WuqinHelloAPIKitRewriteItem : NSObject', 1)[1].split(
     '// CJT has its own concrete class', 1)[0].rstrip()
 import hashlib
@@ -61,6 +64,11 @@ check(legacy_classes_unchanged and 'return @"Ntonia 长截图";' in shell and
       registration.index('registerEntries(manager, @[[WuqinHelloAPIKitRewriteCJTItem new]])'),
       'preserve release-5.3.0-4 legacy menu classes and defer isolated CJT registration')
 
+check('BOOL wuqin_helloapikitrewrite_registerEntries(' in native and
+      'NSSet<NSString *> *finalIDs = wuqin_helloapikitrewrite_ids([manager plugins]);' in native and
+      'if (![finalIDs containsObject:key]) return NO;' in native and
+      '@selector(syncPluginsToSettings), "v"' in native,
+      'manager reports ready only after bottom IDs are visible')
 check('cn.zqbb.snapper3.plugin.ai.action.%d' in native and 'native ? 4u' in native and
       'i - bottom.count) + 1' in native and '@[@"TBPJTG", @"NYIBQT"]' in native and
       'mySnapperAction_] != slot' in native and '[key isEqual:[item pluginIdentifier]]' in native,
