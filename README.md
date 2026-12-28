@@ -24,6 +24,8 @@ prefs://root=shellx_hello
 
 Ntonia 长截图菜单项注册后，主线程收到点按即通过 UIKit 打开 `ntonia://cjt`，不加等待或冷却。若系统拒绝或未安装对应应用，会提示无法打开。
 
+SpringBoard 启动时如果 `SHELLXPluginManager` 尚未加载，会监听系统 bundle 加载事件并在后续事件里重试；成功注册后立即移除监听，不用定时轮询。
+
 ## 获取 RootHide 测试包
 
 打开 [GitHub Actions](https://github.com/xiaofeifei996/WuqinHelloAPIKitRewrite/actions/workflows/build.yml)，选择成功的构建，在 **Artifacts** 中下载 `WuqinHelloAPIKitRewrite-5.3.0-运行号-RootHide-arm64e`。解压后 `packages/` 是安装包，`reports/` 是这次构建的检查记录。每次推送到 `main` 自动运行，也可以手动触发。**只构建单架构 RootHide arm64e；不自动安装，未做真机验收。**

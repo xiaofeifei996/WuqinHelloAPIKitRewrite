@@ -130,10 +130,12 @@ static void wuqin_helloapikitrewrite_scheduleText(void) {
 - (void)bottomPluginActionTapped { wuqin_helloapikitrewrite_openCJT(); }
 @end
 
-void wuqin_helloapikitrewrite_shell(void) {
-    if (!NSThread.isMainThread) return;
+BOOL wuqin_helloapikitrewrite_shell(void) {
+    if (!NSThread.isMainThread) return NO;
     @try {
         id<WuqinHelloAPIKitRewriteShellManager> manager = wuqin_helloapikitrewrite_instance(@"SHELLXPluginManager");
+        if (!manager || !wuqin_helloapikitrewrite_matches(manager, @selector(plugins), "@") ||
+            !wuqin_helloapikitrewrite_matches(manager, @selector(registerPlugin:), "v@")) return NO;
         // Keep this previous-release batch and its class identities intact.
         wuqin_helloapikitrewrite_registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new],
                                                            [WuqinHelloAPIKitRewriteTextItem new]]);
@@ -146,7 +148,9 @@ void wuqin_helloapikitrewrite_shell(void) {
                 NSLog(@"[WuqinHelloAPIKitRewrite] CJT registration stopped (%@)", error.name);
             }
         });
+        return YES;
     } @catch (NSException *error) {
         NSLog(@"[WuqinHelloAPIKitRewrite] SHELLX registration stopped (%@)", error.name);
+        return NO;
     }
 }

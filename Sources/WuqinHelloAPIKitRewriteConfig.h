@@ -28,4 +28,4 @@ FOUNDATION_EXPORT UIViewController *wuqin_helloapikitrewrite_presenter(void);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_notice(NSString *message);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_text(void);
 FOUNDATION_EXPORT void wuqin_helloapikitrewrite_toolbar(void);
-FOUNDATION_EXPORT void wuqin_helloapikitrewrite_shell(void);
+FOUNDATION_EXPORT BOOL wuqin_helloapikitrewrite_shell(void);

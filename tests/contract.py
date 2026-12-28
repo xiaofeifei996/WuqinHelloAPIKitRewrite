@@ -26,10 +26,18 @@ def check(ok, label):
 
 native, url, commands = files['Native'], files['URL'], files['Commands']
 hosts = ['com.apple.springboard', 'com.apple.Preferences']
+start = main.split('static void wuqin_helloapikitrewrite_start(void) {', 1)[1]
 check(plist == {'Filter': {'Bundles': hosts}} and [meta['bundle']] + meta['additional_bundles'] == hosts and
-      main.index('@"com.apple.Preferences"') < main.index('installCommands();') < main.index('return;') <
-      main.index('@"com.apple.springboard"') < main.index('installURL();') < main.index('wuqin_helloapikitrewrite_shell();'),
-      'Settings only copies; SpringBoard installs URL, SHELLX and toolbar')
+      start.index('if ([host isEqualToString:@"com.apple.Preferences"])') < start.index('installCommands();') <
+      start.index('if (![host isEqualToString:@"com.apple.springboard"])') <
+      start.index('installURL();') < start.index('wuqin_helloapikitrewrite_observeShellLoad();') <
+      start.index('wuqin_helloapikitrewrite_registerShellWhenReady();'),
+      'Settings copies only; SpringBoard retries SHELLX registration after late bundle load')
+check('NSBundleDidLoadNotification' in main and
+      'if (!wuqin_helloapikitrewrite_shell()) return;' in main and
+      'wuqin_helloapikitrewrite_removeShellObserver();' in main and
+      'dispatch_after' not in main,
+      'event-driven late SHELLX manager retry with no polling')
 check(meta['package'] == control['Package'] and '@"' + control['Package'] + '"' in paths,
       'consistent independent package')
 check({'com.iosdump.shellx','cn.zqbb.hello.keyboard.ai','firmware (>= 16.0)'} <=
@@ -45,7 +53,7 @@ legacy_items = shell.split('@interface WuqinHelloAPIKitRewriteItem : NSObject', 
 import hashlib
 legacy_classes_unchanged = hashlib.sha256(legacy_items.encode()).hexdigest() == \
     '3ef9762ca4c78a9946ca91e977df58bb4b55cf6663e16da82e87622f79f04ffe'
-registration = shell.split('void wuqin_helloapikitrewrite_shell(void) {', 1)[1]
+registration = shell.split('BOOL wuqin_helloapikitrewrite_shell(void) {', 1)[1]
 check(legacy_classes_unchanged and 'return @"Ntonia 长截图";' in shell and
       'registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new],\n                                                           [WuqinHelloAPIKitRewriteTextItem new]])' in registration and
       registration.index('registerEntries(manager, @[[WuqinHelloAPIKitRewriteItem new]') <
